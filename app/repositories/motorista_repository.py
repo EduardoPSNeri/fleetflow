@@ -71,3 +71,12 @@ def atualizar_status_motorista_banco(cpf, ativo):
 
     conexao.commit()
     conexao.close()
+
+
+def atualizar_identificacao_banco(cpf: str, nome: str, cnh: str, categoria: str) -> bool:
+    with transacao() as conexao:
+        result = conexao.execute(
+            "UPDATE motoristas SET nome = ?, cnh = ?, categoria_cnh = ? WHERE cpf = ?",
+            (nome, cnh, categoria, cpf),
+        )
+        return result.rowcount == 1

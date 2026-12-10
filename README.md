@@ -70,3 +70,5 @@ npm audit --prefix frontend
 - [Changelog](CHANGELOG.md)
 
 [Captura do painel](docs/screenshots/dashboard.png) com a base sintética.
+
+[Design System e experiência FleetFlow 2.0](docs/experiencia-v2.md)

@@ -6,7 +6,8 @@ from app.services.veiculo_service import (
     listar_veiculos, cadastrar_veiculo, buscar_veiculo, ativar_veiculo, inativar_veiculo, atualizar_km_veiculo, 
 )
 
-from app.schemas.veiculo_schema import (VeiculoCreate, VeiculoResponse)
+from app.repositories.veiculo_repository import atualizar_identificacao_banco
+from app.schemas.veiculo_schema import (VeiculoCreate, VeiculoResponse, VeiculoUpdate)
 
 
 router = APIRouter(
@@ -68,6 +69,13 @@ def cadastrar(veiculo: VeiculoCreate):
     return {"message": resultado}
 
     
+@router.patch("/{placa}/cadastro")
+def editar_cadastro(placa: str, dados: VeiculoUpdate):
+    if not atualizar_identificacao_banco(placa.upper(), dados.marca, dados.modelo):
+        raise HTTPException(status_code=404, detail="Cadastro não encontrado.")
+    return {"message": "Cadastro atualizado."}
+
+
 @router.patch("/{placa}/inativar")
 def inativar(placa: str):
     resultado = inativar_veiculo(placa.upper())

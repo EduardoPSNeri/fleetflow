@@ -1,6 +1,7 @@
 from fastapi import APIRouter, HTTPException
 
-from app.schemas.motorista_schema import (MotoristaCreate, MotoristaResponse)
+from app.repositories.motorista_repository import atualizar_identificacao_banco
+from app.schemas.motorista_schema import (MotoristaCreate, MotoristaResponse, MotoristaUpdate)
 from app.services.motorista_service import (
     cadastro_motorista, listar_motoristas, buscar_motorista, ativar_motorista, inativar_motorista,
 )
@@ -45,6 +46,13 @@ def buscar(cpf: str):
         )
 
     return resultado
+
+
+@router.patch("/{cpf}/cadastro")
+def editar_cadastro(cpf: str, dados: MotoristaUpdate):
+    if not atualizar_identificacao_banco(cpf.upper(), dados.nome, dados.cnh, dados.categoria_cnh):
+        raise HTTPException(status_code=404, detail="Cadastro não encontrado.")
+    return {"message": "Cadastro atualizado."}
 
 
 @router.patch("/{cpf}/inativar")

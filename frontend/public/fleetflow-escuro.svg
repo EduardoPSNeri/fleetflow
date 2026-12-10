@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 64" role="img" aria-labelledby="title">
+<title id="title">FleetFlow Fleet Intelligence</title>
+<rect width="64" height="64" rx="17" fill="#a3e635"/>
+<path d="M14 43 29 20h21L35 43h-8l11-16h-6L21 43zm19 3h12l7-11h-8z" fill="#142316"/>
+<text x="79" y="32" font-family="Inter, Segoe UI, sans-serif" font-size="29" font-weight="750" fill="#f0f1ff">FleetFlow</text>
+<text x="81" y="51" font-family="Inter, Segoe UI, sans-serif" font-size="10" font-weight="700" letter-spacing="1.5" fill="#c2c8e0">FLEET INTELLIGENCE</text>
+</svg>
