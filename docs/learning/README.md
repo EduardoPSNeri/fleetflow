@@ -35,3 +35,14 @@ Aba Network do navegador mostra método, corpo, resposta e status. Uma resposta 
 - Onde o perfil de visualizador é imposto? Qual teste demonstra isso?
 - Como você migraria o uso de `REAL` em valores monetários para centavos inteiros ou `NUMERIC`?
 - Quais componentes teriam de mudar para transferir o SQLite para PostgreSQL?
+
+## Atlas · Evolução da experiência FleetFlow
+
+A interface continua em Vite e JavaScript. A decisão reduz o risco de migração para o usuário Windows e mantém os conceitos de DOM, eventos e HTTP explícitos. Os ícones Lucide são importados nominalmente para eliminar os ícones não usados do bundle. Não são necessárias dependências em tempo de execução para quem instala via ZIP.
+
+- `main.js` coordena sessão, navegação e acesso à API. `shell.js` organiza os módulos, o tema, as notificações e a busca. A sessão continua em memória e o tema é persistido localmente.
+- `ui.js` oferece primitivas DOM. Conteúdo de respostas é escrito com `textContent`. `dashboard.js` apresenta agregados e `finance.js` combina filtros e exportação.
+- `vehicles.js` e `drivers.js` implementam cada detalhe. O primeiro só consulta a seção de histórico que o usuário selecionou e mantém o resultado em memória enquanto a tela estiver aberta.
+- A navegação incrementa um identificador para descartar respostas de telas anteriores. Atualizações importantes reutilizam a autorização e a auditoria do FastAPI.
+
+Exercício: acompanhe a edição de um veículo da definição dos campos em `main.js` até o `UPDATE` parametrizado no repositório. Observe como o mesmo ID mantém viagens, documentos e despesas associados após a atualização.
