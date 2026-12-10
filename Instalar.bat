@@ -2,6 +2,11 @@
 setlocal DisableDelayedExpansion
 cd /d "%~dp0" || exit /b 1
 
+if not exist "FleetFlow.exe" (
+    echo FleetFlow.exe ausente. Extraia o pacote Windows publicado no GitHub Actions.
+    goto :erro
+)
+
 if not exist "frontend\dist\index.html" (
     echo Interface compilada ausente. Extraia o pacote Windows publicado no GitHub Actions.
     goto :erro
