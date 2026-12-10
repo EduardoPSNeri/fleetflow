@@ -46,21 +46,59 @@ def test_demo_workflow(tmp_path, monkeypatch):
                 time.sleep(0.1)
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH") or None)
-            page = browser.new_page(viewport={"width": 1440, "height": 920}, accept_downloads=True)
+            page = browser.new_page(viewport={"width": 1440, "height": 920}, accept_downloads=True, reduced_motion="reduce")
             errors = []
             page.on("pageerror", lambda error: errors.append(str(error)))
+            def capture(name):
+                directory = os.getenv("FLEETFLOW_SCREENSHOTS")
+                if directory:
+                    page.screenshot(path=Path(directory) / (name + ".jpg"), quality=85, full_page=True)
+
+            def viewport_has_no_page_overflow():
+                return page.evaluate("document.documentElement.scrollWidth === window.innerWidth")
+
+            page.goto(base + "/apresentacao.html")
+            expect(page.get_by_role("heading", name="Controle a frota em cada etapa da operação.")).to_be_visible()
+            if (root / "frontend/public/demo-dashboard.jpg").exists():
+                expect(page.locator(".marketing-hero img")).to_have_js_property("complete", True)
+                assert page.locator(".marketing-hero img").evaluate("image => image.naturalWidth") > 0
+                capture("apresentacao")
             page.goto(base)
+            capture("login")
             page.get_by_label("Usuário").fill("demo")
-            page.get_by_label("Senha").fill(PASSWORD)
+            page.get_by_label("Senha", exact=True).fill(PASSWORD)
             page.get_by_role("button", name="Entrar").click()
             expect(page.get_by_text("Central de alertas")).to_be_visible()
             expect(page.get_by_text("Veículos cadastrados")).to_be_visible()
-            expect(page.get_by_text("Ambiente demonstrativo", exact=True)).to_be_visible()
-            screenshot = os.getenv("FLEETFLOW_SCREENSHOT")
-            if screenshot:
-                page.screenshot(path=screenshot, full_page=True)
+            expect(page.get_by_text("Ambiente demonstrativo", exact=True).filter(visible=True)).to_be_visible()
+            capture("dashboard")
+            for width in (360, 390, 768, 1024, 1366, 1440, 1920):
+                page.set_viewport_size({"width": width, "height": 920})
+                expect(page.get_by_text("Ambiente demonstrativo", exact=True).filter(visible=True)).to_be_visible()
+                assert viewport_has_no_page_overflow(), f"Dashboard excedeu a largura de {width}px"
+                if width == 390:
+                    capture("mobile")
+            page.set_viewport_size({"width": 1440, "height": 920})
+            page.get_by_role("button", name="Tema").click()
+            expect(page.locator("html")).to_have_attribute("data-theme", "dark")
+            capture("tema-escuro")
+            page.get_by_role("button", name="Tema").click()
+            page.keyboard.press("Control+k")
+            page.get_by_role("searchbox", name="Buscar módulo ou ação").fill("veiculos")
+            page.get_by_role("dialog").get_by_role("button", name="Veículos", exact=True).click()
+            expect(page.get_by_role("cell", name="DEM0030")).to_be_visible()
+            capture("veiculos")
+            page.get_by_role("button", name="DEM0030", exact=True).click()
+            expect(page.get_by_role("button", name="Voltar para veículos")).to_be_visible()
+            page.get_by_role("button", name="Documentos", exact=True).click()
+            expect(page.locator(".timeline")).to_be_visible()
+            capture("detalhes-veiculo")
+            page.get_by_role("button", name="Editar cadastro").click()
+            page.get_by_label("Modelo").fill("Versão revisada")
+            page.get_by_role("button", name="Salvar").click()
+            expect(page.get_by_role("heading", name="Versão revisada", exact=False)).to_be_visible()
+            page.get_by_role("button", name="Voltar para veículos").click()
 
-            page.get_by_role("button", name="Veículos", exact=True).click()
             page.get_by_role("button", name="Cadastrar veículo").click()
             page.get_by_label("Placa").fill("TST1A23")
             page.get_by_label("Marca").fill("Fiat")
@@ -72,8 +110,17 @@ def test_demo_workflow(tmp_path, monkeypatch):
             page.get_by_role("searchbox").fill("TST1A23")
             expect(page.get_by_role("cell", name="TST1A23")).to_be_visible()
 
+            for label, filename in (
+                ("Motoristas", "motoristas"), ("Diário de bordo", "diario-bordo"),
+                ("Abastecimentos", "abastecimentos"), ("Manutenções", "manutencoes"),
+            ):
+                page.get_by_role("button", name=label, exact=True).click()
+                expect(page.locator(".list-panel table")).to_be_visible()
+                capture(filename)
+
             page.get_by_role("button", name="Custos e relatórios").click()
             expect(page.get_by_text("Total no período", exact=False)).to_be_visible()
+            capture("custos")
             with page.expect_download() as download:
                 page.get_by_role("button", name="Exportar CSV").click()
             assert download.value.suggested_filename == "fleetflow-custos.csv"
@@ -83,16 +130,19 @@ def test_demo_workflow(tmp_path, monkeypatch):
             expect(page.get_by_role("button", name="Entrar")).to_be_visible()
             page.set_viewport_size({"width": 390, "height": 844})
             page.get_by_label("Usuário").fill("leitura")
-            page.get_by_label("Senha").fill(PASSWORD)
+            page.get_by_label("Senha", exact=True).fill(PASSWORD)
             page.get_by_role("button", name="Entrar").click()
             expect(page.get_by_text("Central de alertas")).to_be_visible()
             expect(page.get_by_role("button", name="Motoristas", exact=True)).to_have_count(0)
             page.get_by_role("button", name="Menu").click()
+            expect(page.get_by_role("navigation")).to_be_visible()
+            expect(page.get_by_role("navigation").get_by_role("button", name="Motoristas", exact=True)).to_have_count(0)
+            page.get_by_role("button", name="Fechar menu").click()
             expect(page.get_by_role("navigation")).to_be_hidden()
             page.get_by_role("button", name="Sair").click()
             page.set_viewport_size({"width": 1440, "height": 920})
             page.get_by_label("Usuário").fill("admin")
-            page.get_by_label("Senha").fill(PASSWORD)
+            page.get_by_label("Senha", exact=True).fill(PASSWORD)
             page.get_by_role("button", name="Entrar").click()
             page.get_by_role("button", name="Administração").click()
             page.get_by_label("Usuário").fill("novo")
