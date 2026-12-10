@@ -11,7 +11,7 @@ A interface já vem compilada e as dependências Python vêm em `wheels`. O clie
 
 ## Abrir e encerrar
 
-Use o atalho **FleetFlow** ou `Iniciar.bat` para abrir o sistema. O iniciador reutiliza o servidor local se ele já estiver ativo. Depois de reiniciar o computador, é só abrir o atalho para iniciar o servidor novamente.
+Use o atalho **FleetFlow** ou o arquivo `FleetFlow.exe` na pasta extraída para abrir o sistema. O iniciador reutiliza o servidor local se ele já estiver ativo. Depois de reiniciar o computador, é só abrir o atalho para iniciar o servidor novamente.
 
 A janela usa o modo aplicativo do Microsoft Edge ou do Google Chrome, sem abas nem barra de endereço, com perfil separado em `%LOCALAPPDATA%\FleetFlow\janela`. O servidor permanece ativo quando você fecha a janela. Para encerrá-lo, feche a janela do FleetFlow e execute `Parar.bat`.
 
