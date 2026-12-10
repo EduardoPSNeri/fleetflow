@@ -1,4 +1,4 @@
-from pydantic import BaseModel, FiniteFloat
+from pydantic import BaseModel, Field, ConfigDict, FiniteFloat
 
 
 class VeiculoCreate(BaseModel):
@@ -7,8 +7,8 @@ class VeiculoCreate(BaseModel):
     modelo: str
     km: FiniteFloat
     combustiveis: list[str]
-    
-    
+
+
 class VeiculoResponse(BaseModel):
     id: int
     numero_frota: int
@@ -17,8 +17,14 @@ class VeiculoResponse(BaseModel):
     modelo: str
     km: FiniteFloat
     ativo: bool
-    
-    
-    
-    
-    
+
+
+
+
+
+
+class VeiculoUpdate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    marca: str = Field(min_length=1, max_length=80)
+    modelo: str = Field(min_length=1, max_length=100)

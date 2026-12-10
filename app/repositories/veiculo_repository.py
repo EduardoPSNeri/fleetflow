@@ -112,3 +112,12 @@ def atualizar_status_veiculo_banco(placa, ativo):
     conexao.commit()
     conexao.close()
 
+
+
+def atualizar_identificacao_banco(placa: str, marca: str, modelo: str) -> bool:
+    with transacao() as conexao:
+        result = conexao.execute(
+            "UPDATE veiculos SET marca = ?, modelo = ? WHERE placa = ?",
+            (marca, modelo, placa),
+        )
+        return result.rowcount == 1
