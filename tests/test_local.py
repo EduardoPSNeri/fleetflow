@@ -32,3 +32,26 @@ def test_setup_preserves_operational_database_and_creates_backup(tmp_path, monke
         assert db.execute("SELECT login, perfil FROM usuarios ORDER BY id").fetchall() == [
             ("operacao", "administrador"), ("outro", "gestor"),
         ]
+
+
+def test_masked_input_handles_typing_backspace_and_navigation():
+    from io import StringIO
+
+    keys = iter("Adm12x\b\xe0K3\r")
+    display = StringIO()
+    assert local.masked_input("Senha: ", keys.__next__, display) == "Adm123"
+    assert display.getvalue() == "Senha: ******\b \b*\n"
+
+
+def test_blank_password_and_confirmation_get_specific_errors(monkeypatch):
+    import pytest
+
+    for entries, message in [
+        ([""], "Digite uma senha"),
+        (["Adm123", ""], "campo de confirmação"),
+        (["Adm123", "Adm124"], "não coincidem"),
+    ]:
+        answers = iter(entries)
+        monkeypatch.setattr(local, "getpass", lambda _: next(answers))
+        with pytest.raises(ValueError, match=message):
+            local.read_admin_password()

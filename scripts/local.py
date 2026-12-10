@@ -8,7 +8,7 @@ import time
 import webbrowser
 from contextlib import closing
 from datetime import datetime
-from getpass import getpass
+from getpass import getpass as hidden_getpass
 from pathlib import Path
 from threading import Thread
 
@@ -27,6 +27,49 @@ def has_admin(db):
     return db.execute("SELECT 1 FROM usuarios WHERE perfil = 'administrador' LIMIT 1").fetchone() is not None
 
 
+def masked_input(prompt, read_char, output):
+    print(prompt, end="", file=output, flush=True)
+    chars = []
+    try:
+        while True:
+            char = read_char()
+            if char in ("\r", "\n"):
+                return "".join(chars)
+            if char == "\x03":
+                raise KeyboardInterrupt
+            if char in ("\x00", "\xe0"):
+                read_char()
+                continue
+            if char == "\b" and chars:
+                chars.pop()
+                print("\b \b", end="", file=output, flush=True)
+            elif char.isprintable():
+                chars.append(char)
+                print("*", end="", file=output, flush=True)
+    finally:
+        print(file=output, flush=True)
+
+
+def getpass(prompt):
+    if os.name == "nt" and sys.stdin.isatty() and sys.stderr.isatty():
+        from msvcrt import getwch
+
+        return masked_input(prompt, getwch, sys.stderr)
+    return hidden_getpass(prompt)
+
+
+def read_admin_password():
+    password = getpass("Senha do administrador (mínimo de 6 caracteres): ")
+    if not 6 <= len(password) <= 128 or not password.strip():
+        raise ValueError("Digite uma senha de 6 a 128 caracteres.")
+    confirmation = getpass("Confirme a senha: ")
+    if not confirmation:
+        raise ValueError("Digite a senha novamente no campo de confirmação.")
+    if password != confirmation:
+        raise ValueError("As senhas não coincidem.")
+    return password
+
+
 def setup(folder):
     from app import auth
     from app.database import database
@@ -42,12 +85,9 @@ def setup(folder):
             return
 
     username = input("Nome do administrador [admin]: ").strip() or "admin"
-    password = getpass("Senha do administrador (mínimo de 6 caracteres): ")
-    if password != getpass("Confirme a senha: "):
-        raise ValueError("As senhas não coincidem.")
-
-    if not 1 <= len(username) <= 100 or not 6 <= len(password) <= 128:
-        raise ValueError("Use um nome de até 100 caracteres e uma senha de 6 a 128 caracteres.")
+    if len(username) > 100:
+        raise ValueError("Use um nome de até 100 caracteres.")
+    password = read_admin_password()
     encoded = auth.password_hash(password)
     with database.transacao() as db:
         if not has_admin(db):
@@ -105,6 +145,9 @@ def main():
     folder = configure()
     try:
         {"setup": setup, "serve": serve, "backup": make_backup}[args.action](folder)
+    except KeyboardInterrupt:
+        print("Operação cancelada.", file=sys.stderr)
+        return 1
     except (OSError, ValueError, sqlite3.Error, EOFError) as exc:
         print(f"FleetFlow: {exc}", file=sys.stderr)
         return 1
