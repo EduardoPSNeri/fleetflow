@@ -51,7 +51,9 @@ if errorlevel 1 goto :erro
 if errorlevel 1 goto :erro
 ".venv\Scripts\python.exe" -m scripts.local setup
 if errorlevel 1 goto :erro
-echo Instalacao concluida. Abra Iniciar.bat para usar o FleetFlow.
+".venv\Scripts\python.exe" -m scripts.desktop install
+if errorlevel 1 goto :erro
+echo Instalacao concluida. Use o atalho FleetFlow na Area de Trabalho ou no menu Iniciar.
 if not defined FLEETFLOW_NO_PAUSE pause
 exit /b 0
 

@@ -68,3 +68,45 @@ def test_existing_accounts_are_preserved_during_upgrade(tmp_path, monkeypatch):
         assert db.execute("SELECT id, login, senha, perfil, ativo FROM usuarios").fetchall() == [
             (7, "gestor", "hash-legado", "gestor", 1),
         ]
+
+
+def test_desktop_controls_precede_static_files_and_require_token(tmp_path):
+    from types import SimpleNamespace
+
+    from fastapi import FastAPI
+    from fastapi.staticfiles import StaticFiles
+    from fastapi.testclient import TestClient
+
+    app = FastAPI()
+    app.mount("/", StaticFiles(directory=tmp_path))
+    server = SimpleNamespace(should_exit=False)
+    local.register_desktop_controls(app, server, "test-token")
+    with TestClient(app) as client:
+        path = local.CONTROL_PATH
+        headers = {"Authorization": "Bearer test-token"}
+        assert path not in client.get("/openapi.json").json()["paths"]
+        assert client.get(path).status_code == 404
+        assert client.delete(path, headers={"Authorization": "Bearer wrong-token"}).status_code == 404
+        assert not server.should_exit
+        assert client.get(path, headers=headers).json()["installation"] == str(local.INSTALLATION)
+        assert client.delete(path, headers=headers).status_code == 204
+        assert server.should_exit
+
+
+def test_desktop_uses_browser_app_window_with_its_own_profile(tmp_path, monkeypatch):
+    from pathlib import Path
+    from unittest.mock import Mock
+
+    from scripts import desktop
+
+    browser = Path("Microsoft") / "Edge" / "Application" / "msedge.exe"
+    monkeypatch.delenv("FLEETFLOW_NO_BROWSER", raising=False)
+    monkeypatch.setattr(desktop, "find_browser", lambda: browser)
+    launch = Mock()
+    monkeypatch.setattr(desktop.subprocess, "Popen", launch)
+
+    desktop.open_window(tmp_path)
+    assert launch.call_args.args[0] == [
+        str(browser), f"--user-data-dir={tmp_path / 'janela' / 'msedge'}",
+        "--no-first-run", "--app=http://127.0.0.1:8000/",
+    ]
