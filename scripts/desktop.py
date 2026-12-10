@@ -166,27 +166,34 @@ def open_window(folder):
 
 
 def create_shortcuts():
-    launcher = INSTALLATION / "FleetFlow.exe"
+    launcher = Path(sys.executable).with_name("pythonw.exe")
+    icon = INSTALLATION / "frontend" / "dist" / "fleetflow.ico"
     if not launcher.is_file():
-        raise ValueError("FleetFlow.exe está ausente. Extraia novamente o pacote Windows.")
+        raise ValueError("Repare o ambiente Python para criar o atalho FleetFlow.")
+    if not icon.is_file():
+        raise ValueError("O ícone está ausente. Extraia novamente o pacote Windows.")
     command = r"""
 $ErrorActionPreference = 'Stop'
 $shell = New-Object -ComObject WScript.Shell
-foreach ($location in @('Desktop', 'Programs')) {
-    $directory = $shell.SpecialFolders.Item($location)
+$directories = @(
+    $env:FLEETFLOW_SHORTCUT_FOLDER
+    $shell.SpecialFolders.Item('Desktop')
+    $shell.SpecialFolders.Item('Programs')
+)
+foreach ($directory in $directories) {
     $shortcut = $shell.CreateShortcut((Join-Path $directory 'FleetFlow.lnk'))
     $shortcut.TargetPath = $env:FLEETFLOW_SHORTCUT_TARGET
-    $shortcut.Arguments = ''
+    $shortcut.Arguments = '-m scripts.desktop open'
     $shortcut.WorkingDirectory = $env:FLEETFLOW_SHORTCUT_FOLDER
     $shortcut.Description = 'Abrir FleetFlow'
-    $shortcut.IconLocation = $env:FLEETFLOW_SHORTCUT_TARGET + ',0'
+    $shortcut.IconLocation = $env:FLEETFLOW_SHORTCUT_ICON + ',0'
     $shortcut.Save()
 }
 """
     subprocess.run(
         ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", command],
         env={**os.environ, "FLEETFLOW_SHORTCUT_TARGET": str(launcher),
-             "FLEETFLOW_SHORTCUT_FOLDER": str(INSTALLATION)},
+             "FLEETFLOW_SHORTCUT_FOLDER": str(INSTALLATION), "FLEETFLOW_SHORTCUT_ICON": str(icon)},
         check=True,
     )
 

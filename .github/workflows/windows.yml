@@ -27,22 +27,13 @@ jobs:
       - run: npm ci --prefix frontend
       - run: npm run build --prefix frontend
       - run: 'python -m pip download --only-binary=:all: -r requirements.txt -d wheelhouse'
-      - name: Compilar FleetFlow.exe com o ícone do produto
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Path release -Force | Out-Null
-          $compiler = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
-          $source = (Resolve-Path 'scripts\FleetFlowLauncher.cs').Path
-          $icon = (Resolve-Path 'frontend\public\fleetflow.ico').Path
-          $executable = Join-Path (Get-Location).Path 'release\FleetFlow.exe'
-          & $compiler /nologo /codepage:65001 /target:winexe /platform:x64 /reference:System.Windows.Forms.dll "/win32icon:$icon" "/out:$executable" $source
-          if ($LASTEXITCODE -ne 0) { throw "Falha ao compilar FleetFlow.exe" }
-      - run: python -m scripts.package_windows release/FleetFlow-Windows-x64.zip wheelhouse release/FleetFlow.exe
+      - run: python -m scripts.package_windows release/FleetFlow-Windows-x64.zip wheelhouse
       - name: Validar instalação e operação a partir do ZIP
         shell: pwsh
         run: |
           Expand-Archive release/FleetFlow-Windows-x64.zip "Pacote Windows"
           Push-Location "Pacote Windows"
+          if (Get-ChildItem -Recurse -File -Filter '*.exe') { throw "O ZIP deve ser distribuído sem executáveis" }
           $env:LOCALAPPDATA = Join-Path $env:RUNNER_TEMP "FleetFlow teste"
           python -m pip install --no-index --find-links wheels -r requirements.txt
           if ($LASTEXITCODE -ne 0) { throw "Falha ao preparar banco de teste" }
@@ -71,33 +62,23 @@ jobs:
             $vehicles = Invoke-RestMethod http://127.0.0.1:8000/veiculos/ -Headers @{Authorization="Bearer $($login.token)"}
             if ($vehicles.Count -ne 0) { throw "O banco deveria estar vazio" }
 
-            $expectedTarget = Join-Path (Get-Location).Path 'FleetFlow.exe'
-            Add-Type -AssemblyName System.Drawing
-            $icon = [System.Drawing.Icon]::ExtractAssociatedIcon($expectedTarget)
-            $bitmap = $icon.ToBitmap()
-            try {
-              $sample = $bitmap.GetPixel([int]($bitmap.Width / 3), [int]($bitmap.Height / 4))
-              if ($sample.ToArgb() -ne [System.Drawing.ColorTranslator]::FromHtml('#a3e635').ToArgb()) {
-                throw "FleetFlow.exe deveria conter o ícone da marca"
-              }
-            } finally {
-              $bitmap.Dispose()
-              $icon.Dispose()
-            }
-            foreach ($path in @($desktop, $startMenu)) {
+            $expectedTarget = Join-Path (Get-Location).Path '.venv\Scripts\pythonw.exe'
+            $icon = Join-Path (Get-Location).Path 'frontend\dist\fleetflow.ico'
+            $packageLink = Join-Path (Get-Location).Path 'FleetFlow.lnk'
+            foreach ($path in @($desktop, $startMenu, $packageLink)) {
               if (-not (Test-Path -LiteralPath $path)) { throw "Atalho ausente em $path" }
               $shortcut = $shell.CreateShortcut($path)
               if ($shortcut.TargetPath -ne $expectedTarget -or
-                  $shortcut.Arguments -ne '' -or
+                  $shortcut.Arguments -ne '-m scripts.desktop open' -or
                   $shortcut.WorkingDirectory -ne (Get-Location).Path -or
-                  $shortcut.IconLocation -notmatch ('^' + [regex]::Escape($expectedTarget) + ',\s*0$')) {
+                  $shortcut.IconLocation -notmatch ('^' + [regex]::Escape($icon) + ',\s*0$')) {
                 throw "Atalho incorreto em $path"
               }
             }
 
-            $launcher = Start-Process -FilePath $expectedTarget -PassThru
+            $launcher = Start-Process -FilePath $shortcut.TargetPath -ArgumentList $shortcut.Arguments -WorkingDirectory $shortcut.WorkingDirectory -PassThru
             if (-not $launcher.WaitForExit(30000) -or $launcher.ExitCode -ne 0 -or (Get-FleetFlowServer).pid -ne $initialServer.pid) {
-              throw "FleetFlow.exe deveria reutilizar o servidor iniciado pelo instalador"
+              throw "O atalho deveria reutilizar o servidor iniciado pelo instalador"
             }
             cmd /d /c Parar.bat
             if ($LASTEXITCODE -ne 0 -or (Get-NetTCPConnection -LocalPort 8000 -State Listen -ErrorAction SilentlyContinue)) {
@@ -116,7 +97,7 @@ jobs:
             }
 
             $launchers = 1..2 | ForEach-Object {
-              Start-Process -FilePath $shortcut.TargetPath -WorkingDirectory $shortcut.WorkingDirectory -PassThru
+              Start-Process -FilePath $shortcut.TargetPath -ArgumentList $shortcut.Arguments -WorkingDirectory $shortcut.WorkingDirectory -PassThru
             }
             foreach ($launcher in $launchers) {
               if (-not $launcher.WaitForExit(30000) -or $launcher.ExitCode -ne 0) {

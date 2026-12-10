@@ -4,7 +4,7 @@ Gestão de frotas em português do Brasil. Esta versão de demonstração reúne
 
 ## Instalação operacional no Windows
 
-Baixe o pacote do workflow **Pacote Windows** na aba Actions. Extraia o ZIP e abra `Instalar.bat`. O instalador abre o FleetFlow em uma janela própria e cria atalhos na Área de Trabalho e no menu Iniciar. Você também pode abrir o sistema pelo `FleetFlow.exe` da pasta extraída. Use `Backup.bat` para salvar uma cópia do banco. Consulte o [manual Windows](docs/windows.md).
+Baixe o pacote do workflow **Pacote Windows** na aba Actions. Extraia o ZIP e abra `Instalar.bat`. O instalador abre o FleetFlow em uma janela própria e cria atalhos com a logo do FleetFlow na pasta extraída, na Área de Trabalho e no menu Iniciar. Use `Backup.bat` para salvar uma cópia do banco. Consulte o [manual Windows](docs/windows.md).
 
 ## Demonstração local
 

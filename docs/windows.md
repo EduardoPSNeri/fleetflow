@@ -5,13 +5,13 @@
 1. Extraia todos os arquivos do ZIP para uma pasta gravável, por exemplo, `C:\FleetFlow` se sua conta tiver permissão ou uma pasta em Documentos.
 2. Abra `Instalar.bat`. O instalador usa o Python 3.12 x64 existente ou tenta instalá-lo pelo WinGet para o usuário atual. O WinGet precisa de conexão na instalação inicial do Python. Se a janela pedir para reabrir o instalador, execute o mesmo arquivo novamente.
 3. Escolha o nome e a senha do administrador. O instalador mostra um asterisco por caractere no terminal do Windows. O banco começa vazio.
-4. Ao concluir, o instalador inicia o servidor em segundo plano, abre o FleetFlow em uma janela própria e cria o atalho **FleetFlow** na Área de Trabalho e no menu Iniciar.
+4. Ao concluir, o instalador inicia o servidor em segundo plano, abre o FleetFlow em uma janela própria e cria o atalho **FleetFlow** na pasta extraída, na Área de Trabalho e no menu Iniciar.
 
 A interface já vem compilada e as dependências Python vêm em `wheels`. O cliente usa a conta Windows que fez a instalação. Os outros computadores da rede não acessam essa instalação local.
 
 ## Abrir e encerrar
 
-Use o atalho **FleetFlow** ou o arquivo `FleetFlow.exe` na pasta extraída para abrir o sistema. O iniciador reutiliza o servidor local se ele já estiver ativo. Depois de reiniciar o computador, é só abrir o atalho para iniciar o servidor novamente.
+Use o atalho **FleetFlow**, com a logo do produto, para abrir o sistema. O iniciador reutiliza o servidor local se ele já estiver ativo. Depois de reiniciar o computador, é só abrir o atalho para iniciar o servidor novamente.
 
 A janela usa o modo aplicativo do Microsoft Edge ou do Google Chrome, sem abas nem barra de endereço, com perfil separado em `%LOCALAPPDATA%\FleetFlow\janela`. O servidor permanece ativo quando você fecha a janela. Para encerrá-lo, feche a janela do FleetFlow e execute `Parar.bat`.
 
