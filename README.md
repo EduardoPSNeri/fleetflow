@@ -1,215 +1,66 @@
 # FleetFlow
 
-API REST para gestão de frotas com Python, FastAPI, SQLite e arquitetura em camadas
+Gestão de frotas em português do Brasil. Esta versão de demonstração reúne veículos, motoristas, diário de bordo, abastecimentos, manutenção, trocas de óleo, documentação, checklists e custos.
 
-O FleetFlow foi criado para centralizar informações de veículos, motoristas, abastecimentos, diário de bordo, manutenções e trocas de óleo, aplicando regras de negócio e disponibilizando os dados por meio de uma API REST.
+## Demonstração local
 
-## Tecnologias
+Requisitos: Python 3.12 e Node.js 24. Na raiz do repositório:
 
-- Python
-- FastAPI
-- Pydantic
-- SQLite
-- Uvicorn
-- Git
-- GitHub
-
-## Arquitetura
-
-O projeto utiliza separação em camadas:
-
-```text
-Router
-  ↓
-Service
-  ↓
-Repository
-  ↓
-SQLite
-
-Router
-````
-Responsável pelos endpoints HTTP da API.
-
-Service
-
-Responsável pelas regras de negócio e validações.
-
-Repository
-
-Responsável pela comunicação com o banco de dados.
-
-Schemas
-
-Responsáveis pela validação e estrutura dos dados de entrada e saída.
-
-Funcionalidades
-Veículos
-Cadastro de veículos
-Listagem de veículos
-Busca por placa
-Ativação e inativação
-Atualização de quilometragem
-Numeração automática de frota
-Validação de placa duplicada
-Motoristas
-Cadastro de motoristas
-Listagem de motoristas
-Busca por CPF
-Ativação e inativação
-Abastecimentos
-Registro de abastecimentos
-Histórico por veículo
-Atualização automática da quilometragem
-Cálculo de consumo médio
-Cálculo de custo por quilômetro
-Resumo de abastecimentos
-Diário de Bordo
-Registro de saída
-Registro de chegada
-Controle de viagem aberta por veículo
-Controle de viagem aberta por motorista
-Atualização da quilometragem do veículo na chegada
-Manutenções
-Cadastro de manutenção preventiva
-Cadastro de manutenção corretiva
-Histórico por veículo
-Registro de custos
-Controle de quilometragem
-Definição de próxima manutenção
-Alertas de manutenção por quilometragem
-
-Os alertas podem assumir os estados:
-
-OK
-Próximo
-Vencida
-Troca de Óleo
-Registro de troca de óleo
-Histórico por veículo
-Registro do tipo de óleo
-Registro do custo
-Definição da próxima troca
-Alertas por quilometragem
-Consideração apenas da troca mais recente para geração do alerta
-Dashboard
-
-O Dashboard apresenta informações consolidadas da frota, incluindo:
-
-Total de veículos
-Veículos ativos e inativos
-Total de motoristas
-Total de abastecimentos
-Total gasto com combustível
-Total de manutenções
-Total gasto com manutenções
-Total de trocas de óleo
-Total gasto com trocas de óleo
-Custo total da frota
-Custo médio por veículo
-Consumo médio por veículo
-Melhor consumo
-Pior consumo
-Alertas de manutenção
-Alertas de troca de óleo
-Quantidade de manutenções por veículo
-Veículo com maior custo
-Ranking de custos por veículo
-Banco de Dados
-
-O projeto utiliza SQLite.
-
-As tabelas são criadas automaticamente durante a inicialização da aplicação.
-
-O banco utiliza relacionamentos por chave estrangeira entre os principais módulos.
-
-API REST
-
-A aplicação utiliza códigos HTTP de acordo com o resultado das operações.
-
-Exemplos:
-
-200 OK
-201 Created
-400 Bad Request
-404 Not Found
-409 Conflict
-422 Unprocessable Entity
-
-Os dados são enviados e recebidos em formato JSON.
-
-CORS
-
-A API possui configuração de CORS para permitir integração com aplicações frontend executadas localmente.
-
-Executando o projeto
-
-Clone o repositório:
-
-git clone https://github.com/EduardoPSNeri/fleetflow.git
-
-Entre na pasta:
-
-cd fleetflow
-
-Crie um ambiente virtual:
-
+```sh
 python -m venv .venv
+# Linux/macOS
+source .venv/bin/activate
+# Windows PowerShell
+# .venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+npm ci --prefix frontend
+npm run build --prefix frontend
+python -m scripts.manage demo fleetflow-demo.db
+```
 
-Ative o ambiente virtual no Windows:
+O último comando solicita a senha do usuário **demo**. Use uma senha exclusiva para a demonstração. O arquivo recebe 30 veículos, 20 motoristas e registros sintéticos.
 
-.venv\Scripts\activate
+Inicie a aplicação no PowerShell:
 
-Instale as dependências:
+```powershell
+$env:FLEETFLOW_DB = "fleetflow-demo.db"
+$env:FLEETFLOW_DEMO = "1"
+python -m uvicorn app.main:app
+```
 
-pip install -r requirements.txt
+No Linux/macOS:
 
-Execute a API:
+```sh
+FLEETFLOW_DB=fleetflow-demo.db FLEETFLOW_DEMO=1 python -m uvicorn app.main:app
+```
 
-uvicorn app.main:app --reload
+Abra [FleetFlow](http://127.0.0.1:8000). Consulte a [API interativa](http://127.0.0.1:8000/docs) e a [saúde do serviço](http://127.0.0.1:8000/health) durante a execução.
 
-Acesse a documentação Swagger:
+## Banco próprio e Docker
 
-http://127.0.0.1:8000/docs
-Estrutura do Projeto
-fleetflow/
-├── app/
-│   ├── database/
-│   ├── models/
-│   ├── repositories/
-│   ├── routers/
-│   ├── schemas/
-│   ├── services/
-│   └── main.py
-│
-├── .gitignore
-├── requirements.txt
-└── README.md
-Status do Projeto
+Para iniciar uma instalação vazia, selecione um caminho de banco novo com `FLEETFLOW_DB`, deixe `FLEETFLOW_DEMO=0` e crie uma conta com `python -m scripts.manage usuario admin administrador`. Ao usar uma base SQLite anterior, faça uma cópia primeiro. A inicialização cria as tabelas novas e mantém as tabelas existentes.
 
-Versão 1 da API concluída.
+Com Docker Compose, execute `docker compose up -d --build` e `docker compose exec fleetflow python -m scripts.manage usuario admin administrador`. A aplicação escuta em localhost e persiste o SQLite no volume `data`.
 
-O projeto foi desenvolvido com foco em aprendizado de:
+## Desenvolvimento e testes
 
-APIs REST
-FastAPI
-SQLite
-Arquitetura em camadas
-Regras de negócio
-Validação de dados
-Integração entre módulos
-Git e GitHub
-Evoluções Futuras
+Execute a API com `python -m uvicorn app.main:app --reload` e o Vite com `npm run dev --prefix frontend`. O proxy do Vite encaminha as rotas ao FastAPI.
 
-Possíveis melhorias futuras:
+```sh
+python -m pip install -r requirements-dev.txt
+python -m playwright install chromium
+npm run build --prefix frontend
+python -m pytest -q
+ruff check --select E9,F63,F7,F82 app scripts tests
+pip-audit -r requirements.txt
+npm audit --prefix frontend
+```
 
-Autenticação de usuários
-Controle de permissões
-Testes automatizados mais completos
-Migrações de banco de dados
-ORM
-Frontend
-Docker
-Deploy em nuvem
+## Documentação
 
-Essas funcionalidades não fazem parte da versão 1 atual.
+- [Arquitetura, dados e regras de negócio](docs/arquitetura.md)
+- [Operação, instalação e administração](docs/operacao.md)
+- [Auditoria inicial e roadmap](docs/roadmap.md)
+- [Projeto Atlas](docs/learning/README.md)
+- [Roteiro de demonstração comercial](docs/demonstracao.md)
+- [Changelog](CHANGELOG.md)

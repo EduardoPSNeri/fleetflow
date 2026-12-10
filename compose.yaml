@@ -1,0 +1,12 @@
+services:
+  fleetflow:
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - data:/data
+    environment:
+      FLEETFLOW_DB: /data/fleetflow.db
+      FLEETFLOW_DEMO: "${FLEETFLOW_DEMO:-0}"
+volumes:
+  data:
