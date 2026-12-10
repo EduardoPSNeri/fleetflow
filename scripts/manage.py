@@ -25,7 +25,7 @@ def seed(path: Path):
             database.inicializar_banco()
             auth.init_auth()
             init_inspections()
-            password = getpass("Defina a senha demonstrativa (mín. 12 caracteres): ")
+            password = getpass("Defina a senha demonstrativa (mín. 6 caracteres): ")
             auth.create_user("demo", password, "gestor")
             fill_demo()
         finally:

@@ -183,7 +183,7 @@ function showAdmin(content) {
     formField(['senha', 'Senha inicial', 'password']),
     formField(['perfil', 'Perfil', ['administrador', 'gestor', 'operador', 'motorista', 'visualizador']]),
     submit, status);
-  form.elements.senha.minLength = 12;
+  form.elements.senha.minLength = 6;
   form.elements.senha.maxLength = 128;
   form.elements.senha.autocomplete = 'new-password';
   form.elements.login.maxLength = 100;

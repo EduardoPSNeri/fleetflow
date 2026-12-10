@@ -36,7 +36,7 @@ jobs:
           $env:LOCALAPPDATA = Join-Path $env:RUNNER_TEMP "FleetFlow teste"
           python -m pip install --no-index --find-links wheels -r requirements.txt
           if ($LASTEXITCODE -ne 0) { throw "Falha ao preparar banco de teste" }
-          python -c "from unittest.mock import patch; from scripts import local; folder=local.configure(); p=patch('builtins.input', return_value='cliente'); q=patch.object(local, 'getpass', return_value='senha-apenas-no-teste'); p.start(); q.start(); local.setup(folder)"
+          python -c "from unittest.mock import patch; from scripts import local; folder=local.configure(); p=patch('builtins.input', return_value='cliente'); q=patch.object(local, 'getpass', return_value='Adm123'); p.start(); q.start(); local.setup(folder)"
           if ($LASTEXITCODE -ne 0) { throw "Falha no primeiro cadastro" }
           python -m venv --without-pip .venv
           if ($LASTEXITCODE -ne 0) { throw "Falha ao simular ambiente sem pip" }
@@ -55,7 +55,7 @@ jobs:
             if (-not $ready) { throw "FleetFlow operacional indisponível" }
             $homePage = Invoke-WebRequest http://127.0.0.1:8000/
             if ($homePage.Content -notmatch 'FleetFlow') { throw "Interface ausente" }
-            $credentials = @{login='cliente'; senha='senha-apenas-no-teste'} | ConvertTo-Json
+            $credentials = @{login='cliente'; senha='Adm123'} | ConvertTo-Json
             $login = Invoke-RestMethod http://127.0.0.1:8000/auth/login -Method Post -ContentType 'application/json' -Body $credentials
             $vehicles = Invoke-RestMethod http://127.0.0.1:8000/veiculos/ -Headers @{Authorization="Bearer $($login.token)"}
             if ($vehicles.Count -ne 0) { throw "O banco deveria estar vazio" }

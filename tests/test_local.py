@@ -13,7 +13,7 @@ def test_setup_preserves_operational_database_and_creates_backup(tmp_path, monke
     assert local.os.environ["FLEETFLOW_DEMO"] == "0"
     monkeypatch.setattr(database, "CAMINHO_BANCO", folder / "fleetflow.db")
     monkeypatch.setattr("builtins.input", lambda _: "operacao")
-    monkeypatch.setattr(local, "getpass", lambda _: "senha-exclusiva-teste")
+    monkeypatch.setattr(local, "getpass", lambda _: "Adm123")
     local.setup(folder)
     with closing(database.conectar()) as db:
         assert db.execute("SELECT COUNT(*) FROM veiculos").fetchone() == (0,)

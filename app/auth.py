@@ -50,8 +50,8 @@ def password_hash(password, salt=None):
 
 
 def create_user(login, password, role):
-    if role not in ROLES or not 12 <= len(password) <= 128 or not 1 <= len(login.strip()) <= 100:
-        raise ValueError("Informe um login, um perfil válido e uma senha de 12 a 128 caracteres.")
+    if role not in ROLES or not 6 <= len(password) <= 128 or not 1 <= len(login.strip()) <= 100:
+        raise ValueError("Informe um login, um perfil válido e uma senha de 6 a 128 caracteres.")
     with closing(conectar()) as db, db:
         db.execute("INSERT INTO usuarios(login, senha, perfil) VALUES (?, ?, ?)",
                    (login.strip().casefold(), password_hash(password), role))

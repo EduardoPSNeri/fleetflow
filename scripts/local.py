@@ -42,12 +42,12 @@ def setup(folder):
             return
 
     username = input("Nome do administrador [admin]: ").strip() or "admin"
-    password = getpass("Senha do administrador (mínimo de 12 caracteres): ")
+    password = getpass("Senha do administrador (mínimo de 6 caracteres): ")
     if password != getpass("Confirme a senha: "):
         raise ValueError("As senhas não coincidem.")
 
-    if not 1 <= len(username) <= 100 or not 12 <= len(password) <= 128:
-        raise ValueError("Use um nome de até 100 caracteres e uma senha de 12 a 128 caracteres.")
+    if not 1 <= len(username) <= 100 or not 6 <= len(password) <= 128:
+        raise ValueError("Use um nome de até 100 caracteres e uma senha de 6 a 128 caracteres.")
     encoded = auth.password_hash(password)
     with database.transacao() as db:
         if not has_admin(db):
