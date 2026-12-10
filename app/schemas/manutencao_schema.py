@@ -1,15 +1,18 @@
-from typing import Optional
-from pydantic import BaseModel, FiniteFloat
+from datetime import date
+
+from pydantic import BaseModel, ConfigDict, Field, FiniteFloat
 
 
 class ManutencaoCreate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     placa: str
     tipo: str
-    descricao: str
-    data: str
-    km: FiniteFloat
+    descricao: str = Field(min_length=1, max_length=500)
+    data: date
+    km: FiniteFloat = Field(ge=0)
     valor: FiniteFloat
-    proximo_km: Optional[FiniteFloat] = None
+    proximo_km: FiniteFloat | None = None
 
 
 class ManutencaoResponse(BaseModel):
@@ -20,7 +23,7 @@ class ManutencaoResponse(BaseModel):
     data: str
     km: FiniteFloat
     valor: FiniteFloat
-    proximo_km: Optional[FiniteFloat] = None
+    proximo_km: FiniteFloat | None = None
     
     
     

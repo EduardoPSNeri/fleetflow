@@ -1,11 +1,18 @@
 from fastapi import APIRouter, HTTPException
 
 from app.repositories.motorista_repository import atualizar_identificacao_banco
-from app.schemas.motorista_schema import (MotoristaCreate, MotoristaResponse, MotoristaUpdate)
-from app.services.motorista_service import (
-    cadastro_motorista, listar_motoristas, buscar_motorista, ativar_motorista, inativar_motorista,
+from app.schemas.motorista_schema import (
+    MotoristaCreate,
+    MotoristaResponse,
+    MotoristaUpdate,
 )
-
+from app.services.motorista_service import (
+    ativar_motorista,
+    buscar_motorista,
+    cadastro_motorista,
+    inativar_motorista,
+    listar_motoristas,
+)
 
 router = APIRouter(
     prefix="/motoristas",

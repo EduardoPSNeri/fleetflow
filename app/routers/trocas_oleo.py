@@ -1,14 +1,12 @@
 from fastapi import APIRouter, HTTPException
 
 from app.schemas.troca_oleo_schema import TrocaOleoCreate
-from app.services.troca_oleo_service import listar_alertas_troca_oleo
-
 from app.services.troca_oleo_service import (
     cadastrar_troca_oleo,
+    historico_trocas_oleo,
+    listar_alertas_troca_oleo,
     listar_trocas_oleo,
-    historico_trocas_oleo
 )
-
 
 router = APIRouter(
     prefix="/trocas-oleo",
@@ -26,7 +24,7 @@ def cadastrar(troca: TrocaOleoCreate):
 
     resultado = cadastrar_troca_oleo(
         troca.placa.upper(),
-        troca.data,
+        troca.data.isoformat(),
         troca.km,
         troca.tipo_oleo,
         troca.proxima_troca_km,

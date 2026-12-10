@@ -1,6 +1,6 @@
-import { button, feedback, heading, node } from './ui.js';
+import { button, feedback, heading, node, statusBadge } from './ui.js';
 
-export function showAdmin(content, { formField, request }) {
+export function showAdmin(content, { formField, request, login }) {
   const result = node('div', { className: 'table-area' });
   const status = node('div');
   const submit = node('button', { type: 'submit', className: 'primary', textContent: 'Criar conta' });
@@ -18,7 +18,7 @@ export function showAdmin(content, { formField, request }) {
     const revision = ++query;
     result.replaceChildren(feedback('Carregando informações…'));
     const columns = kind === 'usuarios'
-      ? [['login', 'Usuário'], ['perfil', 'Perfil']]
+      ? [['login', 'Usuário'], ['perfil', 'Perfil'], ['ativo', 'Situação'], ['acao', 'Ações']]
       : [['login', 'Usuário'], ['metodo', 'Método'], ['rota', 'Rota'], ['status', 'Status HTTP'], ['instante', 'Horário']];
     try {
       const rows = await request('/administracao/' + kind + '?limit=21&offset=' + offset);
@@ -29,14 +29,43 @@ export function showAdmin(content, { formField, request }) {
       next.disabled = rows.length <= 20;
       const headers = columns.map(([, label]) => node('th', { scope: 'col', textContent: label }));
       const visibleRows = rows.slice(0, 20).map((row) => {
-        const cells = columns.map(([key]) => {
+        const cells = columns.map(([key, label]) => {
+          const cell = node('td');
+          cell.dataset.label = label;
+          if (key === 'ativo') {
+            cell.append(statusBadge(row.ativo ? 'Ativo' : 'Inativo'));
+            return cell;
+          }
+          if (key === 'acao') {
+            if (row.login === login) {
+              cell.textContent = 'Sua conta';
+              return cell;
+            }
+            const toggle = button(row.ativo ? 'Inativar' : 'Reativar', async () => {
+              if (row.ativo && !window.confirm('Inativar a conta e encerrar as sessões de ' + row.login + '?')) return;
+              toggle.disabled = true;
+              try {
+                await request('/administracao/usuarios/' + row.id + '/status', {
+                  method: 'PATCH', data: { ativo: !row.ativo },
+                });
+                if (revision === query) await showTable(kind, offset);
+              } catch (error) {
+                if (revision === query) result.prepend(feedback(error.message, true));
+              } finally {
+                toggle.disabled = false;
+              }
+            });
+            cell.append(toggle);
+            return cell;
+          }
           const value = key === 'instante' ? new Date(row[key] * 1000).toLocaleString('pt-BR') : row[key];
-          return node('td', { textContent: String(value) });
+          cell.textContent = String(value);
+          return cell;
         });
         return node('tr', {}, cells);
       });
       result.replaceChildren(heading(kind === 'usuarios' ? 'Usuários' : 'Auditoria'),
-        rows.length ? node('table', {}, node('thead', {}, node('tr', {}, headers)), node('tbody', {}, visibleRows))
+        rows.length ? node('table', { className: 'responsive-table' }, node('thead', {}, node('tr', {}, headers)), node('tbody', {}, visibleRows))
           : feedback('Nenhum registro encontrado.'),
         node('div', { className: 'pagination' }, previous, next));
     } catch (error) {

@@ -19,7 +19,7 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: pip install -r requirements-dev.txt
-      - run: ruff check --select E9,F63,F7,F82 app scripts tests
+      - run: ruff check --select E9,F,I,B008,B023,SIM117,UP045,PLR1704 app scripts tests
       - run: npm ci --prefix frontend
       - run: npm run build --prefix frontend
       - run: python -m playwright install --with-deps chromium

@@ -284,3 +284,29 @@ dialog::backdrop { background: #070b1db0; }
 .operation-kpi { display: flex; align-items: center; gap: 12px; }
 .operation-kpi strong { font-size: 1.45rem; letter-spacing: -.04em; }
 .maintenance-queue { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(230px,100%),1fr)); gap: 8px 13px; margin-top: 10px; }
+
+
+.fuel-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 8px 14px;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+}
+
+.fuel-options label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.fuel-options label input {
+  width: auto;
+  min-height: auto;
+}
+
+.fuel-options small {
+  grid-column: 1 / -1;
+}

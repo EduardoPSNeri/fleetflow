@@ -89,3 +89,72 @@ def test_admin_permissions_and_audit(client):
     assert client.patch("/veiculos/TST1A23/inativar", headers=login(client, "operador")).status_code == 403
     audit = client.get("/administracao/auditoria", headers=admin).json()
     assert any(row["rota"] == "/administracao/usuarios" and row["status"] == 201 for row in audit)
+
+
+def test_account_deactivation_revokes_existing_sessions(client):
+    auth.create_user("admin", PASSWORD, "administrador")
+    admin = login(client, "admin")
+    viewer = login(client, "leitura")
+    accounts = {user["login"]: user for user in client.get("/administracao/usuarios", headers=admin).json()}
+    path = f"/administracao/usuarios/{accounts['leitura']['id']}/status"
+    own_path = f"/administracao/usuarios/{accounts['admin']['id']}/status"
+    assert client.patch(path, headers=viewer, json={"ativo": False}).status_code == 403
+    assert client.patch(own_path, headers=admin, json={"ativo": False}).status_code == 409
+    assert client.patch(path, headers=admin, json={"ativo": False}).status_code == 204
+    assert client.get("/auth/me", headers=viewer).status_code == 401
+    rejected = client.post("/auth/login", json={"login": "leitura", "senha": PASSWORD})
+    assert rejected.status_code == 401
+    assert rejected.headers["Cache-Control"] == "no-store"
+    assert client.patch(path, headers=admin, json={"ativo": True}).status_code == 204
+    assert client.get("/auth/me", headers=viewer).status_code == 401
+    assert client.get("/auth/me", headers=login(client, "leitura")).status_code == 200
+
+
+def test_dashboard_and_scoped_histories(client):
+    from datetime import date
+
+    headers = login(client)
+    today = date.today().isoformat()
+    vehicle = {"marca": "Fiat", "modelo": "Strada", "km": 100, "combustiveis": ["Gasolina"]}
+    for plate in ("TST1A23", "TST2B34"):
+        assert client.post("/veiculos/", headers=headers, json={**vehicle, "placa": plate}).status_code == 201
+    driver = {"nome": "Condutor Teste", "cpf": "00000000001", "cnh": "00000000001", "categoria_cnh": "B"}
+    assert client.post("/motoristas/", headers=headers, json=driver).status_code == 201
+    trip = {"placa": "TST1A23", "cpf": driver["cpf"], "data": today, "hora_saida": "09:00", "km_saida": 100}
+    assert client.post("/diario-bordo/saida", headers=headers, json={**trip, "hora_saida": "25:15"}).status_code == 422
+    assert client.post("/diario-bordo/saida", headers=headers, json=trip).status_code == 201
+    assert len(client.get("/diario-bordo/?veiculo_id=1&motorista_id=1", headers=headers).json()) == 1
+    assert client.get("/diario-bordo/?veiculo_id=2", headers=headers).json() == []
+    expense = {"placa": trip["placa"], "data": today, "km": 100, "combustivel": "Gasolina",
+               "valor_litro": 5.69, "quantidade_litro": 10}
+    assert client.post("/abastecimentos/", headers=headers, json={**expense, "data": "31/02/2026"}).status_code == 422
+    assert client.post("/abastecimentos/", headers=headers, json=expense).status_code == 201
+    doc = {"placa": trip["placa"], "tipo": "Seguro", "referencia": "Apólice", "vencimento": today}
+    assert client.post("/documentos/", headers=headers, json=doc).status_code == 201
+    assert client.get("/documentos/?veiculo_id=2", headers=headers).json() == []
+    summary = client.get("/dashboard/", headers=headers).json()
+    assert summary["operacao"] == {"em_viagem": 1, "disponiveis": 1}
+    assert summary["alertas_documentos"] == {"vencidos": 0, "proximos": 1}
+    assert summary["evolucao_custos"] == [{"mes": today[:7], "categoria": "Combustível", "valor": 56.90}]
+    assert summary["despesas_recentes"] == client.get("/custos/", headers=headers).json()
+
+
+def test_invalid_password_is_not_echoed(client):
+    invalid = "example-private-password-" * 6
+    response = client.post("/auth/login", json={"login": "gestor", "senha": invalid})
+    assert response.status_code == 422
+    assert invalid not in response.text
+
+
+def test_vehicle_fuels_are_persisted_and_applied(client):
+    headers = login(client)
+    vehicle = {"placa": "TST1A23", "marca": "Fiat", "modelo": "Strada", "km": 0,
+               "combustiveis": ["Gasolina", "Etanol"]}
+    assert client.post("/veiculos/", headers=headers, json=vehicle).status_code == 201
+    assert set(client.get("/veiculos/TST1A23", headers=headers).json()["combustiveis"]) == {"Gasolina", "Etanol"}
+    expense = {"placa": "TST1A23", "data": "2026-01-01", "km": 50, "combustivel": "DIESEL S10",
+               "valor_litro": 5.5, "quantidade_litro": 10}
+    assert client.post("/abastecimentos/", headers=headers, json=expense).status_code == 400
+    update = {"marca": "Fiat", "modelo": "Strada", "combustiveis": []}
+    assert client.patch("/veiculos/TST1A23/cadastro", headers=headers, json=update).status_code == 200
+    assert client.post("/abastecimentos/", headers=headers, json=expense).status_code == 201

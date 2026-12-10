@@ -14,8 +14,8 @@ def adicionar_abastecimento_banco(
     media_consumo,
     custo_por_km, *, conexao=None):
     if conexao is None:
-        with transacao() as conexao:
-            return adicionar_abastecimento_banco(veiculo_id, data, km, combustivel, valor_litro, quantidade_litro, valor_total, media_consumo, custo_por_km, conexao=conexao)
+        with transacao() as db:
+            return adicionar_abastecimento_banco(veiculo_id, data, km, combustivel, valor_litro, quantidade_litro, valor_total, media_consumo, custo_por_km, conexao=db)
     cursor = conexao.cursor()
 
     cursor.execute("""
@@ -61,8 +61,8 @@ def listar_abastecimentos_banco():
 
 def buscar_ultimo_abastecimento_banco(veiculo_id, *, conexao=None):
     if conexao is None:
-        with closing(conectar()) as conexao:
-            return buscar_ultimo_abastecimento_banco(veiculo_id, conexao=conexao)
+        with closing(conectar()) as db:
+            return buscar_ultimo_abastecimento_banco(veiculo_id, conexao=db)
     cursor = conexao.cursor()
 
     cursor.execute("""
@@ -80,8 +80,8 @@ def buscar_ultimo_abastecimento_banco(veiculo_id, *, conexao=None):
 
 def atualizar_custo_por_km_banco(abastecimento_id, custo_por_km, *, conexao=None):
     if conexao is None:
-        with transacao() as conexao:
-            return atualizar_custo_por_km_banco(abastecimento_id, custo_por_km, conexao=conexao)
+        with transacao() as db:
+            return atualizar_custo_por_km_banco(abastecimento_id, custo_por_km, conexao=db)
     cursor = conexao.cursor()
 
     cursor.execute("""

@@ -104,7 +104,8 @@ def test_demo_workflow(tmp_path, monkeypatch):
             page.get_by_label("Marca").fill("Fiat")
             page.get_by_label("Modelo").fill("Toro")
             page.get_by_label("Quilometragem").fill("1000")
-            page.get_by_label("Combustível").select_option("Gasolina")
+            page.get_by_role("checkbox", name="Gasolina").check()
+            page.get_by_role("checkbox", name="Etanol").check()
             page.get_by_role("button", name="Salvar").click()
             expect(page.get_by_text("Registro salvo com sucesso.")).to_be_visible()
             page.get_by_role("searchbox").fill("TST1A23")
@@ -113,6 +114,8 @@ def test_demo_workflow(tmp_path, monkeypatch):
             for label, filename in (
                 ("Motoristas", "motoristas"), ("Diário de bordo", "diario-bordo"),
                 ("Abastecimentos", "abastecimentos"), ("Manutenções", "manutencoes"),
+                ("Trocas de óleo", "trocas-oleo"), ("Documentação", "documentos"),
+                ("Checklists", "checklists"),
             ):
                 page.get_by_role("button", name=label, exact=True).click()
                 expect(page.locator(".list-panel table")).to_be_visible()
@@ -150,8 +153,15 @@ def test_demo_workflow(tmp_path, monkeypatch):
             page.get_by_label("Perfil").select_option("operador")
             page.get_by_role("button", name="Criar conta").click()
             expect(page.get_by_role("cell", name="novo")).to_be_visible()
+            row = page.get_by_role("row").filter(has=page.get_by_role("cell", name="novo", exact=True))
+            page.once("dialog", lambda dialog: dialog.accept())
+            row.get_by_role("button", name="Inativar").click()
+            expect(row.get_by_role("button", name="Reativar")).to_be_visible()
+            row.get_by_role("button", name="Reativar").click()
+            expect(row.get_by_role("button", name="Inativar")).to_be_visible()
             page.get_by_role("button", name="Auditoria").click()
-            expect(page.get_by_role("cell", name="/administracao/usuarios")).to_be_visible()
+            expect(page.get_by_role("cell", name="/administracao/usuarios", exact=True)).to_be_visible()
+            expect(page.get_by_role("cell", name="/administracao/usuarios/{usuario_id}/status", exact=True)).to_have_count(2)
             assert errors == []
             browser.close()
     finally:

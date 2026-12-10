@@ -16,6 +16,7 @@ A API recebe JSON. Schemas Pydantic validam dados de entrada e os serviços apli
 
 ```mermaid
 erDiagram
+  VEICULOS ||--o{ VEICULO_COMBUSTIVEIS : permite
   VEICULOS ||--o{ ABASTECIMENTOS : registra
   VEICULOS ||--o{ DIARIO_BORDO : realiza
   MOTORISTAS ||--o{ DIARIO_BORDO : conduz
@@ -29,10 +30,10 @@ erDiagram
 
 - A placa é única e o número de frota é atribuído no cadastro.
 - Um veículo e um motorista ativos podem participar de uma viagem aberta por vez. A saída exige odômetro igual ou superior ao do cadastro. O retorno precisa respeitar as quilometragens da saída e do cadastro.
-- Abastecimento valida combustível, preço, quantidade e odômetro. O cálculo depende do intervalo entre dois registros, de modo que o primeiro abastecimento inicia o histórico.
+- Abastecimento valida combustível, preço, quantidade e odômetro. Quando o veículo tem combustíveis permitidos cadastrados, o abastecimento deve usar uma dessas opções. O cálculo depende do intervalo entre dois registros, de modo que o primeiro abastecimento inicia o histórico.
 - As gravações de saída, retorno e abastecimento usam `BEGIN IMMEDIATE` para serializar verificações e mudanças do odômetro. SQLite mantém as chaves estrangeiras habilitadas por conexão.
 - Documentos mostram situações vencida, próxima em até 30 dias e vigente. Checklists registram cinco condições e observações antes ou depois do uso.
-- Custos somam abastecimentos, manutenção e trocas de óleo. O relatório filtra as três fontes pelo mesmo período, veículo e categoria.
+- Custos somam abastecimentos, manutenção e trocas de óleo. A visão SQLite `custos_operacionais` reúne as três fontes para o painel e o relatório. O painel calcula os indicadores em uma transação de leitura e entrega a evolução mensal agregada, os alertas e cinco despesas recentes em uma requisição. O relatório filtra as linhas por período, veículo e categoria.
 
 ## Decisões arquiteturais
 

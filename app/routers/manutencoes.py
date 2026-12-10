@@ -1,9 +1,12 @@
 from fastapi import APIRouter, HTTPException
 
-from app.schemas.manutencao_schema import (ManutencaoCreate, ManutencaoResponse)
+from app.schemas.manutencao_schema import ManutencaoCreate, ManutencaoResponse
 from app.services.manutencao_service import (
-    cadastrar_manutencao, listar_manutencoes, historico_manutencoes_veiculo, listar_alertas_manutencao)
-
+    cadastrar_manutencao,
+    historico_manutencoes_veiculo,
+    listar_alertas_manutencao,
+    listar_manutencoes,
+)
 
 router = APIRouter(
     prefix="/manutencoes",
@@ -45,7 +48,7 @@ def cadastrar(manutencao: ManutencaoCreate):
         manutencao.placa.upper(),
         manutencao.tipo,
         manutencao.descricao,
-        manutencao.data,
+        manutencao.data.isoformat(),
         manutencao.km,
         manutencao.valor,
         manutencao.proximo_km

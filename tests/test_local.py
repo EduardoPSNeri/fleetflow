@@ -52,6 +52,19 @@ def test_blank_password_and_confirmation_get_specific_errors(monkeypatch):
         (["Adm123", "Adm124"], "não coincidem"),
     ]:
         answers = iter(entries)
-        monkeypatch.setattr(local, "getpass", lambda _: next(answers))
+        monkeypatch.setattr(local, "getpass", lambda _, answers=answers: next(answers))
         with pytest.raises(ValueError, match=message):
             local.read_admin_password()
+
+
+def test_existing_accounts_are_preserved_during_upgrade(tmp_path, monkeypatch):
+    monkeypatch.setattr(database, "CAMINHO_BANCO", tmp_path / "legado.db")
+    with closing(database.conectar()) as db, db:
+        db.execute("CREATE TABLE usuarios (id INTEGER PRIMARY KEY, login TEXT, senha TEXT, perfil TEXT)")
+        db.execute("INSERT INTO usuarios VALUES (7, 'gestor', 'hash-legado', 'gestor')")
+    auth.init_auth()
+    auth.init_auth()
+    with closing(database.conectar()) as db:
+        assert db.execute("SELECT id, login, senha, perfil, ativo FROM usuarios").fetchall() == [
+            (7, "gestor", "hash-legado", "gestor", 1),
+        ]

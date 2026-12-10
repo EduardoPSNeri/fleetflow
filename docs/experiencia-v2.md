@@ -36,13 +36,13 @@ A versão anterior mostrava quatro totais e um ranking. A nova separa atividade,
 - A evolução agrupa despesas pelo mês da data registrada. O filtro do painel aplica-se ao gráfico e ao seu total. O ranking mantém o período histórico e os eventos recentes seguem os registros da API.
 - A comparação percentual usa os dois meses de calendário anteriores completos e exige lançamentos nos dois meses e um total anterior positivo.
 - A página financeira consulta a API com datas, placa e categoria. O CSV inclui todos os resultados do filtro, e a tabela mostra os doze mais recentes.
-- `PATCH /veiculos/{placa}/cadastro` edita marca e modelo. `PATCH /motoristas/{cpf}/cadastro` edita nome, CNH e categoria. As duas operações reaproveitam autorização, transações e auditoria. Motoristas seguem acessíveis somente aos perfis operacionais autorizados.
+- `PATCH /veiculos/{placa}/cadastro` edita marca, modelo e combustíveis permitidos. `PATCH /motoristas/{cpf}/cadastro` edita nome, CNH e categoria. As duas operações reaproveitam autorização, transações e auditoria. Motoristas seguem acessíveis somente aos perfis operacionais autorizados.
 
 ## Validação e limites
 
 Os testes de navegador cobrem autenticação, troca de tema, navegação, comando por teclado, edição, visibilidade por perfil, exportação e o painel nas larguras 360, 390, 768, 1024, 1366, 1440 e 1920 px. A avaliação de acessibilidade inclui estados sem depender apenas de cor, foco visível, rótulos, diálogos nativos, movimento reduzido e busca por teclado. A conformidade WCAG 2.2 AA integral depende de auditoria com tecnologias assistivas.
 
-A edição atual mantém placa, CPF, odômetro e histórico pelos fluxos originais. Agendamento, vínculos do motorista, atualização de documentos, filtros globais de listas, permissões granulares, alertas por canal, comparação financeira arbitrária, eficiência por km e personalização de colunas permanecem como necessidades de produto. Consultas de histórico e do painel ainda usam os endpoints existentes, que retornam listas completas.
+A edição atual mantém placa, CPF, odômetro e histórico pelos fluxos originais. Agendamento, vínculos do motorista, atualização de documentos, filtros globais de listas, permissões granulares, alertas por canal, comparação financeira arbitrária, eficiência por km e personalização de colunas permanecem como necessidades de produto. O painel recebe valores agregados. As fichas consultam apenas o histórico do cadastro selecionado. As listagens gerais ainda retornam todos os registros.
 
 ## Instalação e apresentação
 

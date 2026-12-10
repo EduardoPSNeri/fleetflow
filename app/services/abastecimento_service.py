@@ -1,8 +1,19 @@
+import json
+from math import isfinite
+
 from app.database.database import transacao
 from app.models.abastecimento_model import validar_combustivel
-from app.repositories.abastecimento_repository import (adicionar_abastecimento_banco, buscar_ultimo_abastecimento_banco,
-atualizar_custo_por_km_banco, abastecimentos_por_veiculo_banco, listar_abastecimentos_banco)
-from app.repositories.veiculo_repository import (buscar_placa_banco, atualizar_km_banco,)
+from app.repositories.abastecimento_repository import (
+    abastecimentos_por_veiculo_banco,
+    adicionar_abastecimento_banco,
+    atualizar_custo_por_km_banco,
+    buscar_ultimo_abastecimento_banco,
+    listar_abastecimentos_banco,
+)
+from app.repositories.veiculo_repository import (
+    atualizar_km_banco,
+    buscar_placa_banco,
+)
 
 
 def validar_valor_litro(valor_litro):
@@ -20,6 +31,7 @@ def validar_quantidade_litro(quantidade_litro):
 def cadastrar_abastecimento(placa,data,km,combustivel,valor_litro,quantidade_litro):
 
     with transacao() as conexao:
+        placa = placa.strip().upper()
         veiculo_encontrado = buscar_placa_banco(placa, conexao=conexao)
 
         if not veiculo_encontrado:
@@ -42,7 +54,14 @@ def cadastrar_abastecimento(placa,data,km,combustivel,valor_litro,quantidade_lit
         if not combustivel_valido:
             return mensagem
 
+        combustiveis_permitidos = json.loads(veiculo_encontrado[7])
+        if combustiveis_permitidos and combustivel not in combustiveis_permitidos:
+            return "Combustível incompatível com o cadastro do veículo"
+
         valor_total = valor_litro * quantidade_litro
+        if not isfinite(valor_total):
+            return "Valor total do abastecimento inválido"
+        valor_total = round(valor_total, 2)
 
         ultimo_abastecimento = buscar_ultimo_abastecimento_banco(veiculo_id, conexao=conexao)
         if km < km_atual:
@@ -65,6 +84,9 @@ def cadastrar_abastecimento(placa,data,km,combustivel,valor_litro,quantidade_lit
         
             custo_por_km = ultimo_valor_total / distancia_percorrida
         
+            if not isfinite(media_consumo) or not isfinite(custo_por_km):
+                return "Indicadores do abastecimento inválidos"
+
             atualizar_custo_por_km_banco(ultimo_abastecimento_id,custo_por_km, conexao=conexao)
         
 

@@ -1,6 +1,9 @@
 from app.repositories.troca_oleo_repository import (
-    adicionar_troca_oleo_banco, listar_trocas_oleo_banco, trocas_oleo_por_veiculo_banco, buscar_alertas_troca_oleo_banco)
-
+    adicionar_troca_oleo_banco,
+    buscar_alertas_troca_oleo_banco,
+    listar_trocas_oleo_banco,
+    trocas_oleo_por_veiculo_banco,
+)
 from app.repositories.veiculo_repository import buscar_placa_banco
 
 
@@ -87,8 +90,8 @@ def historico_trocas_oleo(placa):
     return resultado
 
 
-def listar_alertas_troca_oleo():
-    trocas = buscar_alertas_troca_oleo_banco()
+def listar_alertas_troca_oleo(conexao=None):
+    trocas = buscar_alertas_troca_oleo_banco(conexao)
 
     alertas = []
 

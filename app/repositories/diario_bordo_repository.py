@@ -10,8 +10,8 @@ def adicionar_saida_banco(
     hora_saida,
     km_saida, *, conexao=None):
     if conexao is None:
-        with transacao() as conexao:
-            return adicionar_saida_banco(veiculo_id, motorista_id, data, hora_saida, km_saida, conexao=conexao)
+        with transacao() as db:
+            return adicionar_saida_banco(veiculo_id, motorista_id, data, hora_saida, km_saida, conexao=db)
     cursor = conexao.cursor()
 
     cursor.execute("""
@@ -38,8 +38,8 @@ def adicionar_saida_banco(
 
 def buscar_diario_aberto_banco(veiculo_id, *, conexao=None):
     if conexao is None:
-        with closing(conectar()) as conexao:
-            return buscar_diario_aberto_banco(veiculo_id, conexao=conexao)
+        with closing(conectar()) as db:
+            return buscar_diario_aberto_banco(veiculo_id, conexao=db)
     cursor = conexao.cursor()
 
     cursor.execute("""
@@ -61,8 +61,8 @@ def finalizar_diario_banco(
     hora_chegada,
     km_chegada, *, conexao=None):
     if conexao is None:
-        with transacao() as conexao:
-            return finalizar_diario_banco(diario_id, hora_chegada, km_chegada, conexao=conexao)
+        with transacao() as db:
+            return finalizar_diario_banco(diario_id, hora_chegada, km_chegada, conexao=db)
     cursor = conexao.cursor()
 
     cursor.execute("""
@@ -77,26 +77,26 @@ def finalizar_diario_banco(
     ))
 
 
-def listar_diarios_banco():
-    conexao = conectar()
-    cursor = conexao.cursor()
-
-    cursor.execute("""
-        SELECT * FROM diario_bordo
-        ORDER BY id
-    """)
-
-    diarios = cursor.fetchall()
-
-    conexao.close()
-
-    return diarios
+def listar_diarios_banco(veiculo_id=None, motorista_id=None):
+    filtros = []
+    parametros = []
+    if veiculo_id is not None:
+        filtros.append("veiculo_id = ?")
+        parametros.append(veiculo_id)
+    if motorista_id is not None:
+        filtros.append("motorista_id = ?")
+        parametros.append(motorista_id)
+    consulta = "SELECT * FROM diario_bordo"
+    if filtros:
+        consulta += " WHERE " + " AND ".join(filtros)
+    with closing(conectar()) as db:
+        return db.execute(consulta + " ORDER BY id", parametros).fetchall()
 
 
 def buscar_diario_aberto_motorista_banco(motorista_id, *, conexao=None):
     if conexao is None:
-        with closing(conectar()) as conexao:
-            return buscar_diario_aberto_motorista_banco(motorista_id, conexao=conexao)
+        with closing(conectar()) as db:
+            return buscar_diario_aberto_motorista_banco(motorista_id, conexao=db)
     cursor = conexao.cursor()
 
     cursor.execute("""

@@ -1,7 +1,7 @@
 import './styles/global.css';
 import { apiRequest } from './api/api.js';
 import { showFinance } from './finance.js';
-import { labels, modules } from './modules.js';
+import { fuels, labels, modules } from './modules.js';
 
 import { brand, button, control, currency, feedback, heading, icon, node, statusBadge } from './ui.js';
 import { shell, clearShellKeyboard } from './shell.js';
@@ -29,10 +29,11 @@ const format = (key, value) => {
 };
 
 async function request(path, options) {
+  const activeSession = session;
   try {
-    return await apiRequest(path, { ...options, token: session?.token });
+    return await apiRequest(path, { ...options, token: activeSession?.token });
   } catch (error) {
-    if (error.status === 401 && session) {
+    if (error.status === 401 && activeSession && session === activeSession) {
       session = undefined;
       alertsSnapshot = undefined;
       showLogin();
@@ -42,6 +43,11 @@ async function request(path, options) {
 }
 
 function formField([key, label, kind = 'text', optional], vehicles = [], drivers = []) {
+  if (kind === 'fuel-list') {
+    return node('fieldset', { className: 'fuel-options' }, node('legend', { textContent: label }),
+      fuels.map((value) => node('label', {}, node('input', { type: 'checkbox', name: key, value }), value)),
+      node('small', { className: 'muted', textContent: 'Deixe em branco para aceitar qualquer combustível disponível.' }));
+  }
   const options = kind === 'plate' ? vehicles.map((v) => [v.placa, v.placa + ' · ' + v.modelo])
     : kind === 'driver' ? drivers.map((d) => [d.cpf, d.nome])
       : Array.isArray(kind) ? kind.map((value) => [value, value]) : null;
@@ -59,6 +65,7 @@ function formField([key, label, kind = 'text', optional], vehicles = [], drivers
 
 function showLogin() {
   clearShellKeyboard();
+  document.querySelectorAll('dialog[open]').forEach((dialog) => dialog.close());
   const login = formField(['login', 'Usuário']);
   const password = formField(['senha', 'Senha', 'password']);
   login.lastChild.autocomplete = 'username';
@@ -153,7 +160,7 @@ async function loadPage({ main, setAlerts }, writable, action) {
       return;
     }
     if (key === 'administracao') {
-      showAdmin(content, { formField, request });
+      showAdmin(content, { formField, request, login: session.login });
       return;
     }
     if (key === 'custos') {
@@ -164,10 +171,9 @@ async function loadPage({ main, setAlerts }, writable, action) {
       return;
     }
     if (key === 'dashboard') {
-      const [data, docs, trips, costs, vehicles] = await Promise.all(
-        ['/dashboard/', '/documentos/', '/diario-bordo/', '/custos/', '/veiculos/'].map((path) => request(path)));
+      const data = await request('/dashboard/');
       if (id === navigation && session) {
-        alertsSnapshot = renderDashboard(content, { data, docs, trips, costs, vehicles, navigate, action });
+        alertsSnapshot = renderDashboard(content, { data, navigate, action });
         setAlerts(alertsSnapshot);
       }
       return;
@@ -180,7 +186,8 @@ async function loadPage({ main, setAlerts }, writable, action) {
     if (recordDetail && (key === 'veiculos' || key === 'motoristas')) {
       const record = data.find((item) => item.id === recordDetail);
       const identifier = key === 'veiculos' ? record?.placa : record?.cpf;
-      const fields = key === 'veiculos' ? [['marca', 'Marca'], ['modelo', 'Modelo']] :
+      const fields = key === 'veiculos' ? [['marca', 'Marca'], ['modelo', 'Modelo'],
+        ['combustiveis', 'Combustíveis permitidos', 'fuel-list']] :
         [['nome', 'Nome'], ['cnh', 'CNH'], ['categoria_cnh', 'Categoria da CNH']];
       const edit = writable && record ? () => showEditor(content, key,
         ['Editar cadastro', '/' + encodeURIComponent(identifier) + '/cadastro', 'PATCH', fields],
@@ -194,7 +201,7 @@ async function loadPage({ main, setAlerts }, writable, action) {
       showEditor(content, key, config.actions[0], vehicles);
     }
   } catch (error) {
-    content.replaceChildren(feedback(error.message, true), button('Tentar novamente', showShell));
+    if (id === navigation && session) content.replaceChildren(feedback(error.message, true), button('Tentar novamente', showShell));
   }
 }
 
@@ -238,7 +245,7 @@ function showModule(content, key, config, data, vehicles, writable) {
     const body = rows.slice(page * 10, page * 10 + 10).map((row) => {
       const cells = config.columns.map((column) => {
         const text = format(column, valueOf(row, column));
-        const cell = node('td', );
+        const cell = node('td');
         cell.dataset.label = labels[column];
         if (key === 'veiculos' && column === 'placa') cell.append(button(text, () => navigate(key, false, row.id), 'plate-link'));
         else if (key === 'motoristas' && column === 'nome') cell.append(button(text, () => navigate(key, false, row.id), 'text-link'));
@@ -273,7 +280,7 @@ function showModule(content, key, config, data, vehicles, writable) {
     });
     tableArea.replaceChildren(rows.length
       ? node('table', { className: 'responsive-table' }, node('thead', {}, node('tr', {}, head)), node('tbody', {}, body))
-      : feedback(query ? 'Nenhum registro corresponde à pesquisa.' : 'Nenhum registro cadastrado.'));
+      : feedback(query || stateFilter?.value ? 'Nenhum registro corresponde aos filtros.' : 'Nenhum registro cadastrado.'));
     if (total > 1) {
       const previous = button('Anterior', () => { page--; renderTable(); });
       previous.disabled = page === 0;
@@ -320,14 +327,31 @@ async function showEditor(content, key, [title, path, method, fields], vehicles,
     const form = node('form', {}, fields.map((field) => formField(field, vehicles, drivers)),
       node('div', { className: 'actions' }, submit, button('Cancelar', () => dialog.close())), status);
     dialog.replaceChildren(heading(title), form);
-    for (const [field] of fields) if (initial[field] != null) form.elements[field].value = initial[field];
+    for (const [field, , kind] of fields) {
+      if (initial[field] == null) continue;
+      if (kind === 'fuel-list') {
+        form.querySelectorAll('input[name="combustiveis"]').forEach((option) => {
+          option.checked = initial[field].includes(option.value);
+        });
+      } else {
+        form.elements[field].value = initial[field];
+      }
+    }
     const plate = form.elements.placa;
-    const km = form.elements.km || form.elements.km_saida;
     if (plate && vehicleId) plate.value = vehicles.find((vehicle) => vehicle.id === vehicleId)?.placa ?? '';
-    if (plate && km && key === 'abastecimentos') plate.onchange = () => {
-      km.placeholder = String(vehicles.find((vehicle) => vehicle.placa === plate.value)?.km ?? '');
-    };
     if (key === 'abastecimentos') {
+      const fuel = form.elements.combustivel;
+      const updateVehicleFields = () => {
+        const vehicle = vehicles.find((item) => item.placa === plate.value);
+        const allowed = vehicle?.combustiveis?.length ? vehicle.combustiveis : fuels;
+        const selected = fuel.value;
+        fuel.replaceChildren(node('option', { value: '', textContent: 'Selecione' }),
+          allowed.map((value) => node('option', { value, textContent: value })));
+        fuel.value = allowed.includes(selected) ? selected : allowed.length === 1 ? allowed[0] : '';
+        form.elements.km.placeholder = String(vehicle?.km ?? '');
+      };
+      plate.addEventListener('change', updateVehicleFields);
+      updateVehicleFields();
       const estimate = node('output', { className: 'price-estimate' });
       form.insertBefore(estimate, form.querySelector('.actions'));
       form.addEventListener('input', () => {
@@ -338,12 +362,13 @@ async function showEditor(content, key, [title, path, method, fields], vehicles,
     form.onsubmit = async (event) => {
       event.preventDefault();
       submit.disabled = true;
-      const data = Object.fromEntries(new FormData(form));
+      const entries = new FormData(form);
+      const data = Object.fromEntries(entries);
       fields.forEach(([field, , kind, optional]) => {
-        if (optional && !data[field]) delete data[field];
+        if (kind === 'fuel-list') data[field] = entries.getAll(field);
+        else if (optional && !data[field]) delete data[field];
         else if (kind === 'number') data[field] = Number(data[field]);
       });
-      if (data.combustiveis) data.combustiveis = [data.combustiveis];
       try {
         await request('/' + key + path, { method, data });
         dialog.close();

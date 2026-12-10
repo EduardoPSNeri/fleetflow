@@ -1,5 +1,14 @@
 # Changelog
 
+## Em desenvolvimento
+
+- Painel executivo com indicadores agregados em uma consulta à API, alertas consistentes e despesas recentes.
+- Históricos filtrados por veículo e motorista e validação de datas e horas operacionais.
+- Cadastro de combustíveis permitidos por veículo, com validação no abastecimento.
+- Inativação e reativação de contas, com revogação de sessões e atualização automática de bases existentes.
+- Cobertura ampliada de API, migração de dados, permissões e navegação no Chromium.
+
+
 ## Candidata à demonstração Enterprise
 
 - Interface em português com módulos operacionais, tema visual, pesquisa, ordenação e paginação local.
