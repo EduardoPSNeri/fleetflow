@@ -12,3 +12,5 @@ Apresente a empresa fictícia **Horizonte Logística**. Identifique a base como 
 | 6–7 min | Encerramento | “Quais controles hoje mais consomem tempo? Como vocês organizam licenciamento e manutenção?” |
 
 Deixe um veículo ativo e um motorista disponíveis antes da apresentação. Se repetir o roteiro, prefira uma base demonstrativa nova. Apresente o escopo atual e registre os módulos que o potencial cliente considera indispensáveis.
+
+![Painel FleetFlow com a base demonstrativa](screenshots/dashboard.png)

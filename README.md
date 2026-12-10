@@ -64,3 +64,5 @@ npm audit --prefix frontend
 - [Projeto Atlas](docs/learning/README.md)
 - [Roteiro de demonstração comercial](docs/demonstracao.md)
 - [Changelog](CHANGELOG.md)
+
+[Captura do painel](docs/screenshots/dashboard.png) com a base sintética.
