@@ -26,7 +26,7 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci --prefix frontend
       - run: npm run build --prefix frontend
-      - run: python -m pip download --only-binary=:all: -r requirements.txt -d wheelhouse
+      - run: 'python -m pip download --only-binary=:all: -r requirements.txt -d wheelhouse'
       - run: python -m scripts.package_windows release/FleetFlow-Windows-x64.zip wheelhouse
       - name: Validar instalação e operação a partir do ZIP
         shell: pwsh
