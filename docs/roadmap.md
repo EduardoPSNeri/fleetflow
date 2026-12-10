@@ -12,7 +12,7 @@
 ## Próximas entregas
 
 1. PostgreSQL, SQLAlchemy e Alembic, com migração versionada de uma cópia de base existente.
-2. Edição completa de veículos e motoristas, centros de custo, vinculação a usuários e separação das permissões de administrador, gestor, operador e motorista.
+2. Edição completa de veículos e motoristas, centros de custo, vinculação de conta a condutor e administração completa do ciclo de vida de contas.
 3. Rotas de documentação para CNH, anexos privados, renovação e notificações. Separar arquivos e dados transacionais.
 4. Expansão do diário com origem, destino, finalidade e datas completas. Ordens de serviço, oficina, peças, status e agendamento.
 5. Indicadores de utilização, eficiência e custo por quilômetro para períodos comparáveis. Relatórios PDF e Excel. Paginação do lado da API.

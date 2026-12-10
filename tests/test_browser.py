@@ -25,6 +25,7 @@ def test_demo_workflow(tmp_path, monkeypatch):
     manage.seed(db)
     monkeypatch.setattr(database, "CAMINHO_BANCO", db)
     auth.create_user("leitura", PASSWORD, "visualizador")
+    auth.create_user("admin", PASSWORD, "administrador")
     with socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
@@ -88,6 +89,19 @@ def test_demo_workflow(tmp_path, monkeypatch):
             expect(page.get_by_role("button", name="Motoristas", exact=True)).to_have_count(0)
             page.get_by_role("button", name="Menu").click()
             expect(page.get_by_role("navigation")).to_be_hidden()
+            page.get_by_role("button", name="Sair").click()
+            page.set_viewport_size({"width": 1440, "height": 920})
+            page.get_by_label("Usuário").fill("admin")
+            page.get_by_label("Senha").fill(PASSWORD)
+            page.get_by_role("button", name="Entrar").click()
+            page.get_by_role("button", name="Administração").click()
+            page.get_by_label("Usuário").fill("novo")
+            page.get_by_label("Senha inicial").fill(PASSWORD)
+            page.get_by_label("Perfil").select_option("operador")
+            page.get_by_role("button", name="Criar conta").click()
+            expect(page.get_by_role("cell", name="novo")).to_be_visible()
+            page.get_by_role("button", name="Auditoria").click()
+            expect(page.get_by_role("cell", name="/administracao/usuarios")).to_be_visible()
             assert errors == []
             browser.close()
     finally:

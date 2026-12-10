@@ -75,3 +75,17 @@ def test_operations(client):
     filtered = client.get("/custos/?inicio=2026-01-01&fim=2026-01-01", headers=headers).json()
     assert filtered == [{"placa": "TST1A23", "data": "2026-01-01", "categoria": "Combustível", "valor": 110}]
     assert client.get("/custos/?inicio=2026-01-02", headers=headers).json() == []
+
+
+def test_admin_permissions_and_audit(client):
+    auth.create_user("admin", PASSWORD, "administrador")
+    admin = login(client, "admin")
+    manager = login(client)
+    assert client.get("/administracao/usuarios", headers=manager).status_code == 403
+    operator = {"login": "operador", "senha": PASSWORD, "perfil": "operador"}
+    assert client.post("/administracao/usuarios", headers=admin, json=operator).status_code == 201
+    assert client.post("/administracao/usuarios", headers=admin, json=operator).status_code == 409
+    assert all("senha" not in user for user in client.get("/administracao/usuarios", headers=admin).json())
+    assert client.patch("/veiculos/TST1A23/inativar", headers=login(client, "operador")).status_code == 403
+    audit = client.get("/administracao/auditoria", headers=admin).json()
+    assert any(row["rota"] == "/administracao/usuarios" and row["status"] == 201 for row in audit)

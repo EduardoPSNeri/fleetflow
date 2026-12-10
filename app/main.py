@@ -9,7 +9,7 @@ from starlette.concurrency import run_in_threadpool
 
 from app import auth
 from app.database.database import conectar, inicializar_banco
-from app.routers import abastecimentos, custos, dashboard, diario_bordo, inspecoes, manutencoes, motoristas, trocas_oleo, veiculos
+from app.routers import abastecimentos, administracao, custos, dashboard, diario_bordo, inspecoes, manutencoes, motoristas, trocas_oleo, veiculos
 
 
 @asynccontextmanager
@@ -49,6 +49,7 @@ def health():
 
 
 app.include_router(auth.router)
+app.include_router(administracao.router)
 for module in (veiculos, motoristas, abastecimentos, diario_bordo, inspecoes, manutencoes, dashboard, trocas_oleo, inspecoes, custos):
     app.include_router(module.router, dependencies=[Depends(auth.authorize)])
 

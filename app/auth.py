@@ -109,7 +109,9 @@ def authorize(request: Request, user=Depends(current_user)):
     router_path = request.scope["route"].path
     read = request.method in {"GET", "HEAD"}
     # Os cadastros de motoristas retornam CPF e CNH.
-    if role in {"administrador", "gestor", "operador"}:
+    if role in {"administrador", "gestor"}:
+        return
+    if role == "operador" and not router_path.endswith(("/ativar", "/inativar")):
         return
     if role == "visualizador" and read and not router_path.startswith("/motoristas"):
         return

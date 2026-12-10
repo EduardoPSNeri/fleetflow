@@ -10,9 +10,9 @@ Crie contas no servidor com `python -m scripts.manage usuario LOGIN PERFIL`. A s
 
 | Perfil | Acesso efetivo nas rotas de negócio |
 |---|---|
-| Administrador | Consulta e gravação |
+| Administrador | Consulta, gravação, cadastro de contas e leitura de auditoria |
 | Gestor | Consulta e gravação |
-| Operador | Consulta e gravação |
+| Operador | Consulta e gravação operacional, com ativação e inativação reservadas à gestão |
 | Visualizador | Consulta, com exclusão das rotas de cadastro de motoristas que retornam CPF e CNH |
 | Motorista | Somente autenticação e sessão. As permissões vinculadas a um condutor estão pendentes |
 

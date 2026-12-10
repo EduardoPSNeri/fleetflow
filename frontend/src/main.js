@@ -97,7 +97,12 @@ function showShell() {
   const pages = [['dashboard', 'Visão geral', '▦'], ...Object.entries(modules)
     .filter(([key]) => writable || key !== 'motoristas')
     .map(([key, config]) => [key, config.title, config.icon]), ['custos', 'Custos e relatórios', '◫']];
+  if (session.perfil === 'administrador') pages.push(['administracao', 'Administração', '⚙']);
   const main = node('main', { id: 'content' });
+  if (session.perfil === 'motorista') {
+    pages.splice(0, pages.length, ['perfil', 'Minha conta', '◎']);
+    current = 'perfil';
+  }
   const aside = node('aside', {}, logo(), node('nav', { ariaLabel: 'Módulos' },
     pages.map(([key, label, icon]) => {
       const item = button(label, () => { current = key; showShell(); }, 'nav-item');
@@ -133,10 +138,19 @@ async function loadPage(main, writable) {
   const id = ++navigation;
   const key = current;
   const config = modules[key];
-  const title = node('h1', { textContent: config?.title ?? (key === 'custos' ? 'Custos e relatórios' : 'Visão geral') });
+  const titles = { custos: 'Custos e relatórios', administracao: 'Administração', perfil: 'Minha conta' };
+  const title = node('h1', { textContent: config?.title ?? titles[key] ?? 'Visão geral' });
   const content = node('section', { className: 'page-content' }, feedback('Carregando informações…'));
   main.append(title, content);
   try {
+    if (key === 'perfil') {
+      content.replaceChildren(feedback('Aguarde a vinculação da sua conta a um cadastro de motorista.'));
+      return;
+    }
+    if (key === 'administracao') {
+      showAdmin(content);
+      return;
+    }
     if (key === 'custos') {
       const vehicles = await request('/veiculos/');
       if (id === navigation && session) {
@@ -158,6 +172,72 @@ async function loadPage(main, writable) {
   } catch (error) {
     content.replaceChildren(feedback(error.message, true), button('Tentar novamente', showShell));
   }
+}
+
+function showAdmin(content) {
+  const result = node('div', { className: 'table-area' });
+  const status = node('div');
+  const submit = node('button', { type: 'submit', className: 'primary', textContent: 'Criar conta' });
+  const form = node('form', {},
+    formField(['login', 'Usuário']),
+    formField(['senha', 'Senha inicial', 'password']),
+    formField(['perfil', 'Perfil', ['administrador', 'gestor', 'operador', 'motorista', 'visualizador']]),
+    submit, status);
+  form.elements.senha.minLength = 12;
+  form.elements.senha.maxLength = 128;
+  form.elements.senha.autocomplete = 'new-password';
+  form.elements.login.maxLength = 100;
+  let query = 0;
+  async function showTable(kind, offset = 0) {
+    const revision = ++query;
+    result.replaceChildren(feedback('Carregando informações…'));
+    const columns = kind === 'usuarios'
+      ? [['login', 'Usuário'], ['perfil', 'Perfil']]
+      : [['login', 'Usuário'], ['metodo', 'Método'], ['rota', 'Rota'], ['status', 'Status HTTP'], ['instante', 'Horário']];
+    try {
+      const rows = await request('/administracao/' + kind + '?limit=21&offset=' + offset);
+      if (revision !== query) return;
+      const previous = button('Anterior', () => showTable(kind, offset - 20));
+      previous.disabled = offset === 0;
+      const next = button('Próxima', () => showTable(kind, offset + 20));
+      next.disabled = rows.length <= 20;
+      const headers = columns.map(([, label]) => node('th', { scope: 'col', textContent: label }));
+      const visibleRows = rows.slice(0, 20).map((row) => {
+        const cells = columns.map(([key]) => {
+          const value = key === 'instante' ? new Date(row[key] * 1000).toLocaleString('pt-BR') : row[key];
+          return node('td', { textContent: String(value) });
+        });
+        return node('tr', {}, cells);
+      });
+      result.replaceChildren(heading(kind === 'usuarios' ? 'Usuários' : 'Auditoria'),
+        rows.length ? node('table', {}, node('thead', {}, node('tr', {}, headers)), node('tbody', {}, visibleRows))
+          : feedback('Nenhum registro encontrado.'),
+        node('div', { className: 'pagination' }, previous, next));
+    } catch (error) {
+      if (revision === query) result.replaceChildren(feedback(error.message, true));
+    }
+  }
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+    submit.disabled = true;
+    try {
+      await request('/administracao/usuarios', { method: 'POST', data: Object.fromEntries(new FormData(form)) });
+      form.reset();
+      status.replaceChildren(feedback('Conta criada com sucesso.'));
+      await showTable('usuarios');
+    } catch (error) {
+      status.replaceChildren(feedback(error.message, true));
+    } finally {
+      submit.disabled = false;
+    }
+  };
+  content.replaceChildren(node('div', { className: 'dashboard-grid' },
+    node('article', { className: 'panel' }, heading('Criar usuário'), form),
+    node('article', { className: 'panel' },
+      node('div', { className: 'actions' },
+        button('Usuários', () => showTable('usuarios')), button('Auditoria', () => showTable('auditoria'))),
+      result)));
+  showTable('usuarios');
 }
 
 function showDashboard(content, data, docs) {
@@ -218,7 +298,7 @@ function showModule(content, key, config, data, vehicles, writable) {
     else rows.sort((a, b) => b.id - a.id);
     const total = Math.max(1, Math.ceil(rows.length / 10));
     page = Math.min(page, total - 1);
-    const canToggle = writable && config.toggle;
+    const canToggle = writable && config.toggle && session.perfil !== 'operador';
     const head = config.columns.map((column) => node('th', { scope: 'col', textContent: labels[column] }));
     if (canToggle) head.push(node('th', { scope: 'col', textContent: 'Ações' }));
     const body = rows.slice(page * 10, page * 10 + 10).map((row) => {
