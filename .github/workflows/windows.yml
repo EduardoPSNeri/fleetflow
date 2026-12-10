@@ -32,7 +32,10 @@ jobs:
         run: |
           New-Item -ItemType Directory -Path release -Force | Out-Null
           $compiler = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
-          & $compiler /nologo /codepage:65001 /target:winexe /platform:x64 /reference:System.Windows.Forms.dll /win32icon:frontend/public/fleetflow.ico /out:release/FleetFlow.exe scripts/FleetFlowLauncher.cs
+          $source = (Resolve-Path 'scripts\FleetFlowLauncher.cs').Path
+          $icon = (Resolve-Path 'frontend\public\fleetflow.ico').Path
+          $executable = Join-Path (Get-Location).Path 'release\FleetFlow.exe'
+          & $compiler /nologo /codepage:65001 /target:winexe /platform:x64 /reference:System.Windows.Forms.dll "/win32icon:$icon" "/out:$executable" $source
           if ($LASTEXITCODE -ne 0) { throw "Falha ao compilar FleetFlow.exe" }
       - run: python -m scripts.package_windows release/FleetFlow-Windows-x64.zip wheelhouse release/FleetFlow.exe
       - name: Validar instalação e operação a partir do ZIP
