@@ -1,8 +1,13 @@
 from app.database.database import transacao
-from app.repositories.diario_bordo_repository import (adicionar_saida_banco,buscar_diario_aberto_banco,
-    buscar_diario_aberto_motorista_banco,finalizar_diario_banco, listar_diarios_banco)
-from app.repositories.veiculo_repository import (buscar_placa_banco,atualizar_km_banco)
-from app.repositories.motorista_repository import (buscar_cpf_banco)
+from app.repositories.diario_bordo_repository import (
+    adicionar_saida_banco,
+    buscar_diario_aberto_banco,
+    buscar_diario_aberto_motorista_banco,
+    finalizar_diario_banco,
+    listar_diarios_banco,
+)
+from app.repositories.motorista_repository import buscar_cpf_banco
+from app.repositories.veiculo_repository import atualizar_km_banco, buscar_placa_banco
 
 
 def registrar_saida(
@@ -98,8 +103,8 @@ def registrar_chegada(
         return "Chegada registrada com sucesso"
 
 
-def listar_diarios():
-    diarios = listar_diarios_banco()
+def listar_diarios(veiculo_id=None, motorista_id=None):
+    diarios = listar_diarios_banco(veiculo_id, motorista_id)
 
     resultado = []
 

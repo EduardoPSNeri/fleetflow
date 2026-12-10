@@ -1,9 +1,9 @@
 from contextlib import closing
 from datetime import date
+from sqlite3 import Row
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException
-from sqlite3 import Row
 
 from app.database.database import conectar
 
@@ -24,15 +24,11 @@ def costs(
     with closing(conectar()) as db:
         db.row_factory = Row
         return [dict(row) for row in db.execute("""
-            WITH custos AS (
-                SELECT veiculo_id, data, 'Combustível' AS categoria, valor_total AS valor FROM abastecimentos
-                UNION ALL SELECT veiculo_id, data, 'Manutenção', valor FROM manutencoes
-                UNION ALL SELECT veiculo_id, data, 'Troca de óleo', valor FROM trocas_oleo
-            ), filtros AS (
+            WITH filtros AS (
                 SELECT ? AS inicio, ? AS fim, ? AS placa, ? AS categoria
             )
             SELECT v.placa, c.data, c.categoria, c.valor
-            FROM custos c
+            FROM custos_operacionais c
             JOIN veiculos v ON c.veiculo_id = v.id
             CROSS JOIN filtros f
             WHERE (f.inicio IS NULL OR c.data >= f.inicio)

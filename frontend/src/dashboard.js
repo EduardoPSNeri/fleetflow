@@ -2,7 +2,7 @@ import { alertGroups } from './shell.js';
 import { control, currency, feedback, heading, icon, node } from './ui.js';
 
 const categories = ['Combustível', 'Manutenção', 'Troca de óleo'];
-const formatter = new Intl.DateTimeFormat('pt-BR', { month: 'short' });
+const formatter = new Intl.DateTimeFormat('pt-BR', { month: 'short', timeZone: 'UTC' });
 const sum = (records) => records.reduce((total, row) => total + row.valor, 0);
 
 export function costChart(records, months) {
@@ -33,16 +33,15 @@ export function costChart(records, months) {
 function monthRange(count) {
   const today = new Date();
   return Array.from({ length: count }, (_, index) => {
-    const day = new Date(today.getFullYear(), today.getMonth() - count + index + 1, 1);
-    return { key: day.getFullYear() + '-' + String(day.getMonth() + 1).padStart(2, '0'), label: formatter.format(day).replace('.', '') };
+    const day = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - count + index + 1, 1));
+    return { key: day.getUTCFullYear() + '-' + String(day.getUTCMonth() + 1).padStart(2, '0'), label: formatter.format(day).replace('.', '') };
   });
 }
 
-export function renderDashboard(content, { data, docs, trips, costs, vehicles, navigate, action }) {
-  const groups = alertGroups(data, docs);
-  const openTrips = new Set(trips.filter((trip) => !trip.hora_chegada).map((trip) => trip.veiculo_id));
-  const inUse = openTrips.size;
-  const available = vehicles.filter((vehicle) => vehicle.ativo && !openTrips.has(vehicle.id)).length;
+export function renderDashboard(content, { data, navigate, action }) {
+  const groups = alertGroups(data);
+  const { em_viagem: inUse, disponiveis: available } = data.operacao;
+  const costs = data.evolucao_custos.map(({ mes, ...row }) => ({ ...row, data: mes }));
   const alertCount = groups.reduce((count, [, , , alert]) => count + alert.vencidos + alert.proximos, 0);
   const quick = node('div', { className: 'hero-actions' },
     action ? control('Registrar saída', 'Plus', () => action('diario-bordo'), 'hero-primary') : null,
@@ -95,12 +94,12 @@ export function renderDashboard(content, { data, docs, trips, costs, vehicles, n
       control('Ver ' + label.toLowerCase(), 'ChevronRight', () => navigate(key), 'quiet', true))));
   const ranking = data.ranking_custos.filter((row) => row.custo_total > 0).slice(0, 5);
   const top = Math.max(1, ...ranking.map((row) => row.custo_total));
-  const rankingPanel = node('article', { className: 'panel' }, heading('Custos por veículo'), ranking.length ?
+  const rankingPanel = node('article', { className: 'panel' }, heading('Custos por veículo · histórico completo'), ranking.length ?
     ranking.map((row) => node('div', { className: 'rank' }, node('strong', { textContent: row.placa }),
       node('meter', { value: row.custo_total, max: top, ariaLabel: 'Custo de ' + row.placa }), currency.format(row.custo_total))) :
     feedback('O ranking aparece quando houver despesas registradas.'));
   const activity = node('article', { className: 'panel' }, heading('Despesas recentes'),
-    costs.length ? costs.slice(0, 5).map((row) => node('div', { className: 'activity-row' },
+    data.despesas_recentes.length ? data.despesas_recentes.map((row) => node('div', { className: 'activity-row' },
       node('span', { className: 'metric-icon tone-0' }, icon('Wallet', 16)),
       node('div', {}, node('strong', { textContent: row.categoria }), node('small', { textContent: row.placa + ' · ' + row.data.split('-').reverse().join('/') })),
       node('strong', { textContent: currency.format(row.valor) }))) : feedback('Nenhuma despesa cadastrada.'));

@@ -12,9 +12,9 @@ export async function showDriver(content, driver, request, back, edit) {
       node('p', { textContent: 'CPF · ' + driver.cpf }), node('p', { textContent: 'CNH · ' + driver.cnh }),
       edit ? button('Editar cadastro', edit, 'primary') : null), history);
   try {
-    const [trips, vehicles] = await Promise.all([request('/diario-bordo/'), request('/veiculos/')]);
+    const [trips, vehicles] = await Promise.all([request('/diario-bordo/?motorista_id=' + driver.id), request('/veiculos/')]);
     const plates = new Map(vehicles.map((vehicle) => [vehicle.id, vehicle.placa]));
-    const rows = trips.filter((trip) => trip.motorista_id === driver.id).sort((a, b) => b.id - a.id);
+    const rows = trips.sort((a, b) => b.id - a.id);
     history.replaceChildren(heading('Histórico de viagens'), rows.length ?
       node('ol', { className: 'timeline' }, rows.map((row) => node('li', {},
         node('time', { textContent: row.data.split('-').reverse().join('/') }),

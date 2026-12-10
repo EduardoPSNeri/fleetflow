@@ -1,7 +1,10 @@
 from app.database.database import transacao
 from app.models.motorista_model import Motorista
 from app.repositories.motorista_repository import (
-    adicionar_motorista_banco, buscar_cpf_banco, atualizar_status_motorista_banco, listar_motoristas_banco
+    adicionar_motorista_banco,
+    atualizar_status_motorista_banco,
+    buscar_cpf_banco,
+    listar_motoristas_banco,
 )
 
 

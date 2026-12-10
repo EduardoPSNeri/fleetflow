@@ -1,10 +1,10 @@
-from sqlite3 import Row
 from contextlib import closing
 from datetime import date
+from sqlite3 import Row
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.database.database import conectar, transacao
 
@@ -13,14 +13,18 @@ Item = Literal["Regular", "Irregular"]
 
 
 class Documento(BaseModel):
-    placa: str
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    placa: str = Field(min_length=1, max_length=16)
     tipo: Literal["Licenciamento", "Seguro", "Outro"]
     referencia: str = Field(min_length=1, max_length=150)
     vencimento: date
 
 
 class Checklist(BaseModel):
-    placa: str
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    placa: str = Field(min_length=1, max_length=16)
     data: date
     etapa: Literal["Antes da viagem", "Depois da viagem"]
     pneus: Item
@@ -45,6 +49,8 @@ def init_inspections():
                 iluminacao TEXT NOT NULL, oleo TEXT NOT NULL, equipamentos TEXT NOT NULL,
                 observacoes TEXT NOT NULL
             );
+            CREATE INDEX IF NOT EXISTS idx_documentos_veiculo ON documentos(veiculo_id, vencimento);
+            CREATE INDEX IF NOT EXISTS idx_checklists_veiculo ON checklists(veiculo_id, id);
         """)
 
 
@@ -56,19 +62,23 @@ def vehicle_id(db, plate):
 
 
 @router.get("/documentos/")
-def documents():
+def documents(veiculo_id: int | None = None):
     with closing(conectar()) as db:
-        return list_documents(db)
+        return list_documents(db, veiculo_id)
 
-def list_documents(db):
+
+
+def list_documents(db, veiculo_id=None):
     db.row_factory = Row
-    return [dict(row) for row in db.execute("""
+    where = "WHERE veiculo_id = ?" if veiculo_id is not None else ""
+    params = (veiculo_id,) if veiculo_id is not None else ()
+    return [dict(row) for row in db.execute(f"""
         SELECT id, veiculo_id, tipo, referencia, vencimento,
         CASE WHEN vencimento < date('now') THEN 'Vencido'
              WHEN vencimento <= date('now', '+30 days') THEN 'Próximo'
              ELSE 'Vigente' END AS situacao
-        FROM documentos ORDER BY vencimento, id
-    """)]
+        FROM documentos {where} ORDER BY vencimento, id
+    """, params)]
 
 
 @router.post("/documentos/", status_code=201)
@@ -80,10 +90,15 @@ def create_document(data: Documento):
 
 
 @router.get("/checklists/")
-def checklists():
+def checklists(veiculo_id: int | None = None):
     with closing(conectar()) as db:
         db.row_factory = Row
-        return [dict(row) for row in db.execute("SELECT * FROM checklists ORDER BY id DESC")]
+        query = "SELECT * FROM checklists"
+        params = ()
+        if veiculo_id is not None:
+            query += " WHERE veiculo_id = ?"
+            params = (veiculo_id,)
+        return [dict(row) for row in db.execute(query + " ORDER BY id DESC", params)]
 
 
 @router.post("/checklists/", status_code=201)

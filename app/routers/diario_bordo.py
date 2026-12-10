@@ -1,14 +1,17 @@
+from datetime import time
+
 from fastapi import APIRouter, HTTPException
 
 from app.schemas.diario_bordo_schema import (
-    SaidaCreate, ChegadaCreate, DiarioBordoResponse)
-
-from app.services.diario_bordo_service import (
-    registrar_saida,
-    registrar_chegada,
-    listar_diarios
+    ChegadaCreate,
+    DiarioBordoResponse,
+    SaidaCreate,
 )
-
+from app.services.diario_bordo_service import (
+    listar_diarios,
+    registrar_chegada,
+    registrar_saida,
+)
 
 router = APIRouter(
     prefix="/diario-bordo",
@@ -16,9 +19,14 @@ router = APIRouter(
 )
 
 
+def formatar_horario(horario: time) -> str:
+    precisao = "auto" if horario.second or horario.microsecond else "minutes"
+    return horario.isoformat(timespec=precisao)
+
+
 @router.get("/", response_model=list[DiarioBordoResponse])
-def listar():
-    return listar_diarios()
+def listar(veiculo_id: int | None = None, motorista_id: int | None = None):
+    return listar_diarios(veiculo_id, motorista_id)
 
 
 @router.post("/saida", status_code=201)
@@ -26,8 +34,8 @@ def saida(dados: SaidaCreate):
     resultado = registrar_saida(
         dados.placa.upper(),
         dados.cpf,
-        dados.data,
-        dados.hora_saida,
+        dados.data.isoformat(),
+        formatar_horario(dados.hora_saida),
         dados.km_saida
     )
 
@@ -58,7 +66,7 @@ def saida(dados: SaidaCreate):
 def chegada(dados: ChegadaCreate):
     resultado = registrar_chegada(
         dados.placa.upper(),
-        dados.hora_chegada,
+        formatar_horario(dados.hora_chegada),
         dados.km_chegada
     )
 

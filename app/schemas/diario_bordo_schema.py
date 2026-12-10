@@ -1,18 +1,19 @@
-from typing import Optional
+from datetime import date, time
+
 from pydantic import BaseModel, FiniteFloat
 
 
 class SaidaCreate(BaseModel):
     placa: str
     cpf: str
-    data: str
-    hora_saida: str
+    data: date
+    hora_saida: time
     km_saida: FiniteFloat
 
 
 class ChegadaCreate(BaseModel):
     placa: str
-    hora_chegada: str
+    hora_chegada: time
     km_chegada: FiniteFloat
     
     
@@ -23,7 +24,7 @@ class DiarioBordoResponse(BaseModel):
     data: str
     hora_saida: str
     km_saida: FiniteFloat
-    hora_chegada: Optional[str]
-    km_chegada: Optional[FiniteFloat]
+    hora_chegada: str | None
+    km_chegada: FiniteFloat | None
     
     

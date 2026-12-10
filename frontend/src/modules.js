@@ -1,4 +1,4 @@
-const fuels = ['Gasolina', 'Etanol', 'DIESEL S10', 'DIESEL S500'];
+export const fuels = ['Gasolina', 'Etanol', 'DIESEL S10', 'DIESEL S500'];
 const plate = ['placa', 'Placa', 'plate'];
 const km = ['km', 'Quilometragem', 'number'];
 const date = ['data', 'Data', 'date'];
@@ -12,7 +12,7 @@ export const modules = {
     title: 'Veículos', icon: '▤', columns: ['placa', 'marca', 'modelo', 'km', 'ativo'],
     actions: [['Cadastrar veículo', '/', 'POST', [
       ['placa', 'Placa'], ['marca', 'Marca'], ['modelo', 'Modelo'], km,
-      ['combustiveis', 'Combustível', fuels],
+      ['combustiveis', 'Combustíveis permitidos', 'fuel-list'],
     ]]],
     toggle: 'placa',
   },

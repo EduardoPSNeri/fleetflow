@@ -1,7 +1,16 @@
+import json
+
 from app.database.database import transacao
 from app.models.veiculo_model import Veiculo
-from app.repositories.veiculo_repository import (buscar_placa_banco, adicionar_veiculo_banco, 
-buscar_ultimo_numero_frota_banco, atualizar_km_banco, atualizar_status_veiculo_banco, listar_veiculos_banco, )
+from app.repositories.veiculo_repository import (
+    adicionar_veiculo_banco,
+    atualizar_km_banco,
+    atualizar_status_veiculo_banco,
+    buscar_placa_banco,
+    buscar_ultimo_numero_frota_banco,
+    listar_veiculos_banco,
+    substituir_combustiveis_banco,
+)
 
 ## validações 
 
@@ -18,6 +27,10 @@ def buscar_veiculo(placa):
     if not veiculo:
         return "Veículo não encontrado"
 
+    return formatar_veiculo(veiculo)
+
+
+def formatar_veiculo(veiculo):
     return {
         "id": veiculo[0],
         "numero_frota": veiculo[1],
@@ -25,7 +38,8 @@ def buscar_veiculo(placa):
         "marca": veiculo[3],
         "modelo": veiculo[4],
         "km": veiculo[5],
-        "ativo": bool(veiculo[6])
+        "ativo": bool(veiculo[6]),
+        "combustiveis": json.loads(veiculo[7]),
     }
 
 
@@ -67,7 +81,7 @@ def validar_mercosul(placa):
 
 
 def validar_km(km):
-    if km <= 0:
+    if km < 0:
         return False, "KM invalido"
     return True, "KM Válido"
 
@@ -76,7 +90,7 @@ def validar_km(km):
 def cadastrar_veiculo(placa, marca, modelo, km, combustiveis):
     
     with transacao() as conexao:
-        placa = placa.upper()
+        placa = placa.strip().upper()
     
         #1 - Validações dos dados recebidos
         placa_valida_antiga, mensagem_antiga = validar_placa_antiga(placa)
@@ -116,6 +130,9 @@ def cadastrar_veiculo(placa, marca, modelo, km, combustiveis):
         if not resultado:
             return "Erro de integridade ao cadastrar veículo"
     
+        if combustiveis:
+            veiculo_id = buscar_placa_banco(placa, conexao=conexao)[0]
+            substituir_combustiveis_banco(conexao, veiculo_id, combustiveis)
         return "Veículo cadastrado com sucesso"
 
 
@@ -152,39 +169,15 @@ def ativar_veiculo(placa):
     
     
 def atualizar_km_veiculo(placa, novo_km):
-    veiculo_encontrado = buscar_placa_banco(placa)
-
-    if not veiculo_encontrado:
-        return "Veículo não encontrado"
-
-    km_atual = veiculo_encontrado[5]
-
-    if novo_km <= km_atual:
-        return "KM inválido"
-
-    atualizar_km_banco(placa, novo_km)
-
-    return "KM atualizado com sucesso"
+    with transacao() as conexao:
+        veiculo = buscar_placa_banco(placa, conexao=conexao)
+        if not veiculo:
+            return "Veículo não encontrado"
+        if novo_km <= veiculo[5]:
+            return "KM inválido"
+        atualizar_km_banco(placa, novo_km, conexao=conexao)
+        return "KM atualizado com sucesso"
 
 
 def listar_veiculos():
-    veiculos = listar_veiculos_banco()
-
-    resultado = []
-
-    for veiculo in veiculos:
-        resultado.append({
-            "id": veiculo[0],
-            "numero_frota": veiculo[1],
-            "placa": veiculo[2],
-            "marca": veiculo[3],
-            "modelo": veiculo[4],
-            "km": veiculo[5],
-            "ativo": bool(veiculo[6])
-        })
-
-    return resultado
-
-
-
-
+    return [formatar_veiculo(veiculo) for veiculo in listar_veiculos_banco()]

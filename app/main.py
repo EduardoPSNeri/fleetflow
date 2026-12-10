@@ -3,13 +3,26 @@ from contextlib import asynccontextmanager, closing
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 
 from app import auth
 from app.database.database import conectar, inicializar_banco
-from app.routers import abastecimentos, administracao, custos, dashboard, diario_bordo, inspecoes, manutencoes, motoristas, trocas_oleo, veiculos
+from app.routers import (
+    abastecimentos,
+    administracao,
+    custos,
+    dashboard,
+    diario_bordo,
+    inspecoes,
+    manutencoes,
+    motoristas,
+    trocas_oleo,
+    veiculos,
+)
 
 
 @asynccontextmanager
@@ -29,10 +42,21 @@ app.add_middleware(
 )
 
 
+@app.exception_handler(RequestValidationError)
+async def validation_error(request: Request, error: RequestValidationError):
+    details = [
+        {key: item[key] for key in ("loc", "msg", "type")}
+        for item in error.errors()
+    ]
+    return JSONResponse({"detail": details}, status_code=422)
+
+
 @app.middleware("http")
 async def audit(request: Request, call_next):
     response = await call_next(request)
     response.headers["X-Content-Type-Options"] = "nosniff"
+    if request.url.path.startswith(("/auth/", "/administracao/")):
+        response.headers["Cache-Control"] = "no-store"
     if getattr(request.state, "user_id", None):
         response.headers["Cache-Control"] = "no-store"
         if request.method in {"POST", "PATCH", "PUT", "DELETE"}:

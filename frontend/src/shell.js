@@ -12,14 +12,11 @@ const sections = [
 let closeKeyboardListener;
 let collapsed = false;
 
-export function alertGroups(data, docs) {
+export function alertGroups(data) {
   return [
     ['Manutenções', 'manutencoes', 'Wrench', data.alertas_manutencao],
     ['Trocas de óleo', 'trocas-oleo', 'Droplet', data.alertas_troca_oleo],
-    ['Documentação', 'documentos', 'FileCheck2', {
-      vencidos: docs.filter((doc) => doc.situacao === 'Vencido').length,
-      proximos: docs.filter((doc) => doc.situacao === 'Próximo').length,
-    }],
+    ['Documentação', 'documentos', 'FileCheck2', data.alertas_documentos],
   ];
 }
 
@@ -31,8 +28,8 @@ function alertDialog(request, navigate) {
   dialog.append(heading('Notificações'),
     content, button('Fechar', () => dialog.close()));
   dialog.showModal();
-  Promise.all([request('/dashboard/'), request('/documentos/')]).then(([data, docs]) => {
-    const groups = alertGroups(data, docs).filter(([, , , alerts]) => alertTotal(alerts));
+  request('/dashboard/').then((data) => {
+    const groups = alertGroups(data).filter(([, , , alerts]) => alertTotal(alerts));
     content.replaceChildren(...(groups.length ? groups.map(([label, key, glyph, alerts]) =>
       control(label + ' · ' + alertTotal(alerts), glyph, () => { dialog.close(); navigate(key); }, 'quiet'))
       : [feedback('Nenhum alerta de vencimento ou quilometragem.')]));
@@ -141,6 +138,7 @@ export function shell({ session, current, demo, request, navigate, action, logou
   return { layout, main, setAlerts(groups) {
     for (const [, key, , alerts] of groups) {
       const link = links.get(key);
+      link?.querySelector('.nav-count')?.remove();
       if (link && alertTotal(alerts)) link.append(node('span', { className: 'nav-count', textContent: alertTotal(alerts) }));
     }
     if (bell) bell.classList.toggle('has-alerts', groups.some(([, , , alerts]) => alertTotal(alerts)));

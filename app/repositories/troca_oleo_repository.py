@@ -1,3 +1,5 @@
+from contextlib import closing
+
 from app.database.database import conectar
 
 
@@ -70,11 +72,12 @@ def trocas_oleo_por_veiculo_banco(veiculo_id):
     return resultado
 
 
-def buscar_alertas_troca_oleo_banco():
-    conexao = conectar()
-    cursor = conexao.cursor()
+def buscar_alertas_troca_oleo_banco(conexao=None):
+    if conexao is None:
+        with closing(conectar()) as db:
+            return buscar_alertas_troca_oleo_banco(db)
 
-    cursor.execute("""
+    return conexao.execute("""
         SELECT
             v.placa,
             v.km,
@@ -92,17 +95,4 @@ def buscar_alertas_troca_oleo_banco():
         )
 
         ORDER BY t.proxima_troca_km
-    """)
-
-    resultado = cursor.fetchall()
-
-    conexao.close()
-
-    return resultado
-
-
-
-
-
-
-
+    """).fetchall()

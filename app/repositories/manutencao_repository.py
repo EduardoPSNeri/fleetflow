@@ -1,3 +1,5 @@
+from contextlib import closing
+
 from app.database.database import conectar
 
 
@@ -71,11 +73,12 @@ def listar_manutencoes_banco():
     return manutencoes
 
 
-def buscar_alertas_manutencao_banco():
-    conexao = conectar()
-    cursor = conexao.cursor()
+def buscar_alertas_manutencao_banco(conexao=None):
+    if conexao is None:
+        with closing(conectar()) as db:
+            return buscar_alertas_manutencao_banco(db)
 
-    cursor.execute("""
+    return conexao.execute("""
         SELECT
             v.placa,
             v.km,
@@ -96,13 +99,4 @@ def buscar_alertas_manutencao_banco():
         )
 
         ORDER BY m.proximo_km
-    """)
-
-    resultado = cursor.fetchall()
-
-    conexao.close()
-
-    return resultado
-
-
-
+    """).fetchall()

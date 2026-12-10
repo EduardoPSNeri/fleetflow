@@ -1,8 +1,10 @@
 from app.repositories.manutencao_repository import (
-    adicionar_manutencao_banco, manutencoes_por_veiculo_banco, listar_manutencoes_banco, buscar_alertas_manutencao_banco)
-from app.repositories.veiculo_repository import (
-    buscar_placa_banco
+    adicionar_manutencao_banco,
+    buscar_alertas_manutencao_banco,
+    listar_manutencoes_banco,
+    manutencoes_por_veiculo_banco,
 )
+from app.repositories.veiculo_repository import buscar_placa_banco
 
 
 def validar_tipo_manutencao(tipo):
@@ -124,8 +126,8 @@ def listar_manutencoes():
     return resultado
 
 
-def listar_alertas_manutencao():
-    manutencoes = buscar_alertas_manutencao_banco()
+def listar_alertas_manutencao(conexao=None):
+    manutencoes = buscar_alertas_manutencao_banco(conexao)
 
     alertas = []
 

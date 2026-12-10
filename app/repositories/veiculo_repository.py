@@ -1,12 +1,13 @@
+import sqlite3
 from contextlib import closing
 
 from app.database.database import conectar, transacao
-import sqlite3 
-    
+
+
 def adicionar_veiculo_banco(numero_frota, placa, marca, modelo, km, ativo, *, conexao=None):
     if conexao is None:
-        with transacao() as conexao:
-            return adicionar_veiculo_banco(numero_frota, placa, marca, modelo, km, ativo, conexao=conexao)
+        with transacao() as db:
+            return adicionar_veiculo_banco(numero_frota, placa, marca, modelo, km, ativo, conexao=db)
     cursor = conexao.cursor()
 
     try:
@@ -38,24 +39,22 @@ def adicionar_veiculo_banco(numero_frota, placa, marca, modelo, km, ativo, *, co
 
 
 def listar_veiculos_banco():
-    conexao = conectar()
-    cursor = conexao.cursor()
+    with closing(conectar()) as db:
+        return db.execute(_CONSULTA_VEICULOS).fetchall()
 
-    cursor.execute("""
-        SELECT * FROM veiculos
-    """)
 
-    veiculos = cursor.fetchall()
-
-    conexao.close()
-
-    return veiculos
+_CONSULTA_VEICULOS = """
+    SELECT v.*,
+           (SELECT json_group_array(combustivel)
+            FROM veiculo_combustiveis WHERE veiculo_id = v.id)
+    FROM veiculos v
+"""
 
 
 def buscar_ultimo_numero_frota_banco(*, conexao=None):
     if conexao is None:
-        with closing(conectar()) as conexao:
-            return buscar_ultimo_numero_frota_banco(conexao=conexao)
+        with closing(conectar()) as db:
+            return buscar_ultimo_numero_frota_banco(conexao=db)
     cursor = conexao.cursor()
 
     cursor.execute("""
@@ -71,25 +70,15 @@ def buscar_ultimo_numero_frota_banco(*, conexao=None):
 
 def buscar_placa_banco(placa, *, conexao=None):
     if conexao is None:
-        with closing(conectar()) as conexao:
-            return buscar_placa_banco(placa, conexao=conexao)
-    cursor = conexao.cursor()
-
-    cursor.execute("""
-        SELECT * FROM veiculos
-        WHERE placa = ?
-    """, (placa,))
-
-    veiculo = cursor.fetchone()
-
-
-    return veiculo
+        with closing(conectar()) as db:
+            return buscar_placa_banco(placa, conexao=db)
+    return conexao.execute(_CONSULTA_VEICULOS + " WHERE v.placa = ?", (placa,)).fetchone()
 
 
 def atualizar_km_banco(placa, novo_km, *, conexao=None):
     if conexao is None:
-        with transacao() as conexao:
-            return atualizar_km_banco(placa, novo_km, conexao=conexao)
+        with transacao() as db:
+            return atualizar_km_banco(placa, novo_km, conexao=db)
     cursor = conexao.cursor()
 
     cursor.execute("""
@@ -114,10 +103,22 @@ def atualizar_status_veiculo_banco(placa, ativo):
 
 
 
-def atualizar_identificacao_banco(placa: str, marca: str, modelo: str) -> bool:
+def substituir_combustiveis_banco(conexao, veiculo_id, combustiveis):
+    conexao.execute("DELETE FROM veiculo_combustiveis WHERE veiculo_id = ?", (veiculo_id,))
+    conexao.executemany(
+        "INSERT INTO veiculo_combustiveis(veiculo_id, combustivel) VALUES (?, ?)",
+        ((veiculo_id, combustivel) for combustivel in dict.fromkeys(combustiveis)),
+    )
+
+
+def atualizar_identificacao_banco(placa: str, marca: str, modelo: str, combustiveis=None) -> bool:
     with transacao() as conexao:
         result = conexao.execute(
-            "UPDATE veiculos SET marca = ?, modelo = ? WHERE placa = ?",
+            "UPDATE veiculos SET marca = ?, modelo = ? WHERE placa = ? RETURNING id",
             (marca, modelo, placa),
-        )
-        return result.rowcount == 1
+        ).fetchone()
+        if result is None:
+            return False
+        if combustiveis is not None:
+            substituir_combustiveis_banco(conexao, result[0], combustiveis)
+        return True

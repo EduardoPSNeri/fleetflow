@@ -1,10 +1,12 @@
 from fastapi import APIRouter, HTTPException
 
-from app.schemas.abastecimento_schema import (AbastecimentoCreate, AbastecimentoResponse)
+from app.schemas.abastecimento_schema import AbastecimentoCreate, AbastecimentoResponse
 from app.services.abastecimento_service import (
-    cadastrar_abastecimento, listar_abastecimentos, historico_abastecimento_veiculo, resumo_abastecimento_veiculo, 
+    cadastrar_abastecimento,
+    historico_abastecimento_veiculo,
+    listar_abastecimentos,
+    resumo_abastecimento_veiculo,
 )
-
 
 router = APIRouter(
     prefix="/abastecimentos",
@@ -21,7 +23,7 @@ def listar():
 def cadastrar(abastecimento: AbastecimentoCreate):
     resultado = cadastrar_abastecimento(
         abastecimento.placa,
-        abastecimento.data,
+        abastecimento.data.isoformat(),
         abastecimento.km,
         abastecimento.combustivel,
         abastecimento.valor_litro,
@@ -38,7 +40,10 @@ def cadastrar(abastecimento: AbastecimentoCreate):
         "KM de abastecimento inválido",
         "Valor do litro inválido",
         "Quantidade de litros inválida",
-        "Combustível inválido"
+        "Combustível inválido",
+        "Combustível incompatível com o cadastro do veículo",
+        "Valor total do abastecimento inválido",
+        "Indicadores do abastecimento inválidos"
     ]:
         raise HTTPException(
             status_code=400,

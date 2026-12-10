@@ -1,17 +1,18 @@
 """Sessões revogáveis armazenadas no banco, com tokens opacos."""
 import hashlib
 import hmac
+import logging
 import secrets
 import sqlite3
-import logging
 import time
 from contextlib import closing
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
 
-from app.database.database import conectar
+from app.database.database import conectar, transacao
 
 router = APIRouter(prefix="/auth", tags=["Autenticação"])
 bearer = HTTPBearer(auto_error=False)
@@ -24,12 +25,15 @@ def init_auth():
         db.executescript("""
             CREATE TABLE IF NOT EXISTS usuarios (
                 id INTEGER PRIMARY KEY, login TEXT UNIQUE NOT NULL,
-                senha TEXT NOT NULL, perfil TEXT NOT NULL
+                senha TEXT NOT NULL, perfil TEXT NOT NULL,
+                ativo INTEGER NOT NULL DEFAULT 1 CHECK (ativo IN (0, 1))
             );
             CREATE TABLE IF NOT EXISTS sessoes (
                 token TEXT PRIMARY KEY, usuario_id INTEGER NOT NULL REFERENCES usuarios(id),
                 expira INTEGER NOT NULL
             );
+            CREATE INDEX IF NOT EXISTS idx_sessoes_usuario ON sessoes(usuario_id);
+            CREATE INDEX IF NOT EXISTS idx_sessoes_expira ON sessoes(expira);
             CREATE TABLE IF NOT EXISTS tentativas_login (
                 origem TEXT NOT NULL, instante INTEGER NOT NULL
             );
@@ -40,6 +44,9 @@ def init_auth():
                 instante INTEGER NOT NULL
             );
         """)
+    with transacao() as db:
+        if "ativo" not in {coluna[1] for coluna in db.execute("PRAGMA table_info(usuarios)")}:
+            db.execute("ALTER TABLE usuarios ADD COLUMN ativo INTEGER NOT NULL DEFAULT 1 CHECK (ativo IN (0, 1))")
 
 
 def password_hash(password, salt=None):
@@ -76,7 +83,7 @@ def login(data: Credentials, request: Request):
         if count >= 10:
             raise HTTPException(429, "Muitas tentativas. Tente novamente em alguns minutos.")
         db.execute("INSERT INTO tentativas_login VALUES (?, ?)", (origin, now))
-        user = db.execute("SELECT id, senha, perfil, login FROM usuarios WHERE login = ?",
+        user = db.execute("SELECT id, senha, perfil, login FROM usuarios WHERE login = ? AND ativo = 1",
                           (data.login.strip().casefold(),)).fetchone()
 
     stored = user[1] if user else "0" * 32 + ":" + "0" * 64
@@ -85,18 +92,20 @@ def login(data: Credentials, request: Request):
         raise HTTPException(401, "Usuário ou senha inválidos.")
 
     token = secrets.token_urlsafe(32)
-    with closing(conectar()) as db, db:
+    with transacao() as db:
+        if not db.execute("SELECT 1 FROM usuarios WHERE id = ? AND ativo = 1", (user[0],)).fetchone():
+            raise HTTPException(401, "Usuário ou senha inválidos.")
         db.execute("DELETE FROM sessoes WHERE expira <= ?", (now,))
         db.execute("INSERT INTO sessoes VALUES (?, ?, ?)", (token_hash(token), user[0], now + DURATION))
     return {"token": token, "perfil": user[2], "login": user[3]}
 
 
-def current_user(request: Request, credentials: HTTPAuthorizationCredentials | None = Depends(bearer)):
+def current_user(request: Request, credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)]):
     if credentials:
         with closing(conectar()) as db:
             user = db.execute("""
                 SELECT u.id, u.login, u.perfil FROM sessoes s JOIN usuarios u ON u.id = s.usuario_id
-                WHERE s.token = ? AND s.expira > ?
+                WHERE s.token = ? AND s.expira > ? AND u.ativo = 1
             """, (token_hash(credentials.credentials), int(time.time()))).fetchone()
         if user:
             request.state.user_id = user[0]
@@ -104,7 +113,10 @@ def current_user(request: Request, credentials: HTTPAuthorizationCredentials | N
     raise HTTPException(401, "Entre para continuar.", headers={"WWW-Authenticate": "Bearer"})
 
 
-def authorize(request: Request, user=Depends(current_user)):
+AuthenticatedUser = Annotated[dict[str, str], Depends(current_user)]
+
+
+def authorize(request: Request, user: AuthenticatedUser):
     role = user["perfil"]
     router_path = request.scope["route"].path
     read = request.method in {"GET", "HEAD"}
@@ -119,12 +131,12 @@ def authorize(request: Request, user=Depends(current_user)):
 
 
 @router.get("/me")
-def me(user=Depends(current_user)):
+def me(user: AuthenticatedUser):
     return user
 
 
-@router.delete("/session", status_code=204)
-def logout(credentials: HTTPAuthorizationCredentials = Depends(bearer), user=Depends(current_user)):
+@router.delete("/session", status_code=204, dependencies=[Depends(current_user)])
+def logout(credentials: Annotated[HTTPAuthorizationCredentials, Depends(bearer)]):
     with closing(conectar()) as db, db:
         db.execute("DELETE FROM sessoes WHERE token = ?", (token_hash(credentials.credentials),))
 

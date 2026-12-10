@@ -1,10 +1,11 @@
+from datetime import date
+
 from pydantic import BaseModel, FiniteFloat
-from typing import Optional
 
 
 class AbastecimentoCreate(BaseModel):
     placa: str
-    data: str
+    data: date
     km: FiniteFloat
     combustivel: str
     valor_litro: FiniteFloat
@@ -20,8 +21,8 @@ class AbastecimentoResponse(BaseModel):
     valor_litro: FiniteFloat
     quantidade_litro: FiniteFloat
     valor_total: FiniteFloat
-    media_consumo: Optional[FiniteFloat]
-    custo_por_km: Optional[FiniteFloat]
+    media_consumo: FiniteFloat | None
+    custo_por_km: FiniteFloat | None
     
     
     

@@ -77,16 +77,26 @@ def fill_demo():
                 (index, "Licenciamento", f"Demo {index:02}", (today + timedelta(days=index * 3 - 12)).isoformat()),
             )
 
+            db.execute("""
+                INSERT INTO checklists (veiculo_id, data, etapa, pneus, freios, iluminacao,
+                                        oleo, equipamentos, observacoes)
+                VALUES (?, ?, 'Antes da viagem', ?, 'Regular', 'Regular',
+                        'Regular', 'Regular', ?)
+            """, (index, today.isoformat(), "Irregular" if index % 5 == 0 else "Regular",
+                  "Desgaste identificado no pneu." if index % 5 == 0 else ""))
+
 
 def backup(destination: Path):
     source = database.CAMINHO_BANCO.resolve(strict=True)
     with TemporaryDirectory(dir=destination.parent) as directory:
         temporary = Path(directory) / "backup.db"
-        with closing(sqlite3.connect(source.as_uri() + "?mode=ro", uri=True)) as db:
-            with closing(sqlite3.connect(temporary)) as copy:
-                db.backup(copy)
-                if copy.execute("PRAGMA integrity_check").fetchone() != ("ok",):
-                    raise ValueError("O backup não passou na verificação de integridade.")
+        with (
+            closing(sqlite3.connect(source.as_uri() + "?mode=ro", uri=True)) as db,
+            closing(sqlite3.connect(temporary)) as copy,
+        ):
+            db.backup(copy)
+            if copy.execute("PRAGMA integrity_check").fetchone() != ("ok",):
+                raise ValueError("O backup não passou na verificação de integridade.")
         temporary.chmod(0o600)
         os.link(temporary, destination)
 

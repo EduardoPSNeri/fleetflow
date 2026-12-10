@@ -25,12 +25,15 @@ export async function showVehicle(content, vehicle, request, back, edit) {
     [...tabs.children].forEach((tab, i) => tab.setAttribute('aria-pressed', String(i === index)));
     body.replaceChildren(feedback('Carregando ' + name.toLowerCase() + '…'));
     try {
-      const rows = cache.get(endpoint) ?? await request(endpoint === '/custos/' ?
-        endpoint + '?placa=' + encodeURIComponent(vehicle.placa) : endpoint);
+      const plate = encodeURIComponent(vehicle.placa);
+      const path = endpoint === '/custos/' ? endpoint + '?placa=' + plate
+        : ['/abastecimentos/', '/manutencoes/', '/trocas-oleo/'].includes(endpoint)
+          ? endpoint + plate + '/historico'
+          : endpoint + '?veiculo_id=' + vehicle.id;
+      const rows = cache.get(endpoint) ?? await request(path);
       cache.set(endpoint, rows);
       if (revision !== version) return;
-      const items = rows.filter((row) => row.veiculo_id === vehicle.id || row.placa === vehicle.placa)
-        .map(rowValues).sort(([a], [b]) => String(b).localeCompare(String(a)));
+      const items = rows.map(rowValues).sort(([a], [b]) => String(b).localeCompare(String(a)));
       body.replaceChildren(heading(name),
         items.length ? node('ol', { className: 'timeline' }, items.map(([date, label, value]) =>
           node('li', {}, node('time', { textContent: date?.split('-').reverse().join('/') ?? '—' }),
@@ -45,7 +48,8 @@ export async function showVehicle(content, vehicle, request, back, edit) {
     node('article', { className: 'dashboard-hero vehicle-hero' }, node('div', {},
       node('p', { className: 'eyebrow', textContent: vehicle.placa }),
       node('h2', { textContent: vehicle.marca + ' ' + vehicle.modelo }),
-      node('p', { textContent: 'Odômetro · ' + Number(vehicle.km).toLocaleString('pt-BR') + ' km' })),
+      node('p', { textContent: 'Odômetro · ' + Number(vehicle.km).toLocaleString('pt-BR') + ' km' }),
+      node('p', { textContent: 'Combustíveis · ' + (vehicle.combustiveis.join(', ') || 'Sem restrição cadastrada') })),
       node('div', { className: 'actions' }, statusBadge(vehicle.ativo ? 'Ativo' : 'Inativo'),
         edit ? button('Editar cadastro', edit, 'hero-secondary') : null)),
     node('section', { className: 'panel' }, tabs, body));

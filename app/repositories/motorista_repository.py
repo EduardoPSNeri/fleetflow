@@ -5,8 +5,8 @@ from app.database.database import conectar, transacao
 
 def adicionar_motorista_banco(nome, cpf, cnh, categoria_cnh, ativo, *, conexao=None):
     if conexao is None:
-        with transacao() as conexao:
-            return adicionar_motorista_banco(nome, cpf, cnh, categoria_cnh, ativo, conexao=conexao)
+        with transacao() as db:
+            return adicionar_motorista_banco(nome, cpf, cnh, categoria_cnh, ativo, conexao=db)
     cursor = conexao.cursor()
 
     cursor.execute("""
@@ -29,8 +29,8 @@ def adicionar_motorista_banco(nome, cpf, cnh, categoria_cnh, ativo, *, conexao=N
 
 def buscar_cpf_banco(cpf, *, conexao=None):
     if conexao is None:
-        with closing(conectar()) as conexao:
-            return buscar_cpf_banco(cpf, conexao=conexao)
+        with closing(conectar()) as db:
+            return buscar_cpf_banco(cpf, conexao=db)
     cursor = conexao.cursor()
 
     cursor.execute("""

@@ -1,14 +1,16 @@
 from fastapi import APIRouter, HTTPException
 from pydantic import FiniteFloat
 
-
-from app.services.veiculo_service import (
-    listar_veiculos, cadastrar_veiculo, buscar_veiculo, ativar_veiculo, inativar_veiculo, atualizar_km_veiculo, 
-)
-
 from app.repositories.veiculo_repository import atualizar_identificacao_banco
-from app.schemas.veiculo_schema import (VeiculoCreate, VeiculoResponse, VeiculoUpdate)
-
+from app.schemas.veiculo_schema import VeiculoCreate, VeiculoResponse, VeiculoUpdate
+from app.services.veiculo_service import (
+    ativar_veiculo,
+    atualizar_km_veiculo,
+    buscar_veiculo,
+    cadastrar_veiculo,
+    inativar_veiculo,
+    listar_veiculos,
+)
 
 router = APIRouter(
     prefix="/veiculos",
@@ -71,7 +73,7 @@ def cadastrar(veiculo: VeiculoCreate):
     
 @router.patch("/{placa}/cadastro")
 def editar_cadastro(placa: str, dados: VeiculoUpdate):
-    if not atualizar_identificacao_banco(placa.upper(), dados.marca, dados.modelo):
+    if not atualizar_identificacao_banco(placa.upper(), dados.marca, dados.modelo, dados.combustiveis):
         raise HTTPException(status_code=404, detail="Cadastro não encontrado.")
     return {"message": "Cadastro atualizado."}
 
