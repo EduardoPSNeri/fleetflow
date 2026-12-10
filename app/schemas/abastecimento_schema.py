@@ -1,27 +1,27 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, FiniteFloat
 from typing import Optional
 
 
 class AbastecimentoCreate(BaseModel):
     placa: str
     data: str
-    km: float
+    km: FiniteFloat
     combustivel: str
-    valor_litro: float
-    quantidade_litro: float
+    valor_litro: FiniteFloat
+    quantidade_litro: FiniteFloat
 
 
 class AbastecimentoResponse(BaseModel):
     id: int
     veiculo_id: int
     data: str
-    km: float
+    km: FiniteFloat
     combustivel: str
-    valor_litro: float
-    quantidade_litro: float
-    valor_total: float
-    media_consumo: Optional[float]
-    custo_por_km: Optional[float]
+    valor_litro: FiniteFloat
+    quantidade_litro: FiniteFloat
+    valor_total: FiniteFloat
+    media_consumo: Optional[FiniteFloat]
+    custo_por_km: Optional[FiniteFloat]
     
     
     

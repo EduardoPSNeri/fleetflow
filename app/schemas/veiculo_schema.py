@@ -1,11 +1,11 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, FiniteFloat
 
 
 class VeiculoCreate(BaseModel):
     placa: str
     marca: str
     modelo: str
-    km: float
+    km: FiniteFloat
     combustiveis: list[str]
     
     
@@ -15,7 +15,7 @@ class VeiculoResponse(BaseModel):
     placa: str
     marca: str
     modelo: str
-    km: float
+    km: FiniteFloat
     ativo: bool
     
     

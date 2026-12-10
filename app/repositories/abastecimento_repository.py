@@ -1,4 +1,6 @@
-from app.database.database import conectar
+from contextlib import closing
+
+from app.database.database import conectar, transacao
 
 
 def adicionar_abastecimento_banco(
@@ -10,9 +12,10 @@ def adicionar_abastecimento_banco(
     quantidade_litro,
     valor_total,
     media_consumo,
-    custo_por_km
-):
-    conexao = conectar()
+    custo_por_km, *, conexao=None):
+    if conexao is None:
+        with transacao() as conexao:
+            return adicionar_abastecimento_banco(veiculo_id, data, km, combustivel, valor_litro, quantidade_litro, valor_total, media_consumo, custo_por_km, conexao=conexao)
     cursor = conexao.cursor()
 
     cursor.execute("""
@@ -40,9 +43,6 @@ def adicionar_abastecimento_banco(
         custo_por_km
     ))
 
-    conexao.commit()
-    conexao.close()
-
 
 def listar_abastecimentos_banco():
     conexao = conectar()
@@ -59,8 +59,10 @@ def listar_abastecimentos_banco():
     return abastecimentos
 
 
-def buscar_ultimo_abastecimento_banco(veiculo_id):
-    conexao = conectar()
+def buscar_ultimo_abastecimento_banco(veiculo_id, *, conexao=None):
+    if conexao is None:
+        with closing(conectar()) as conexao:
+            return buscar_ultimo_abastecimento_banco(veiculo_id, conexao=conexao)
     cursor = conexao.cursor()
 
     cursor.execute("""
@@ -72,13 +74,14 @@ def buscar_ultimo_abastecimento_banco(veiculo_id):
 
     abastecimento = cursor.fetchone()
 
-    conexao.close()
 
     return abastecimento
 
 
-def atualizar_custo_por_km_banco(abastecimento_id, custo_por_km):
-    conexao = conectar()
+def atualizar_custo_por_km_banco(abastecimento_id, custo_por_km, *, conexao=None):
+    if conexao is None:
+        with transacao() as conexao:
+            return atualizar_custo_por_km_banco(abastecimento_id, custo_por_km, conexao=conexao)
     cursor = conexao.cursor()
 
     cursor.execute("""
@@ -86,9 +89,6 @@ def atualizar_custo_por_km_banco(abastecimento_id, custo_por_km):
         SET custo_por_km = ?
         WHERE id = ?
     """, (custo_por_km, abastecimento_id))
-
-    conexao.commit()
-    conexao.close()
 
 
 def abastecimentos_por_veiculo_banco(veiculo_id):

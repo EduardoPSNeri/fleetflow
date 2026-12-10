@@ -1,4 +1,6 @@
-from app.database.database import conectar
+from contextlib import closing
+
+from app.database.database import conectar, transacao
 
 
 def adicionar_saida_banco(
@@ -6,9 +8,10 @@ def adicionar_saida_banco(
     motorista_id,
     data,
     hora_saida,
-    km_saida
-):
-    conexao = conectar()
+    km_saida, *, conexao=None):
+    if conexao is None:
+        with transacao() as conexao:
+            return adicionar_saida_banco(veiculo_id, motorista_id, data, hora_saida, km_saida, conexao=conexao)
     cursor = conexao.cursor()
 
     cursor.execute("""
@@ -32,12 +35,11 @@ def adicionar_saida_banco(
         None
     ))
 
-    conexao.commit()
-    conexao.close()
 
-
-def buscar_diario_aberto_banco(veiculo_id):
-    conexao = conectar()
+def buscar_diario_aberto_banco(veiculo_id, *, conexao=None):
+    if conexao is None:
+        with closing(conectar()) as conexao:
+            return buscar_diario_aberto_banco(veiculo_id, conexao=conexao)
     cursor = conexao.cursor()
 
     cursor.execute("""
@@ -50,7 +52,6 @@ def buscar_diario_aberto_banco(veiculo_id):
 
     diario = cursor.fetchone()
 
-    conexao.close()
 
     return diario
 
@@ -58,9 +59,10 @@ def buscar_diario_aberto_banco(veiculo_id):
 def finalizar_diario_banco(
     diario_id,
     hora_chegada,
-    km_chegada
-):
-    conexao = conectar()
+    km_chegada, *, conexao=None):
+    if conexao is None:
+        with transacao() as conexao:
+            return finalizar_diario_banco(diario_id, hora_chegada, km_chegada, conexao=conexao)
     cursor = conexao.cursor()
 
     cursor.execute("""
@@ -73,9 +75,6 @@ def finalizar_diario_banco(
         km_chegada,
         diario_id
     ))
-
-    conexao.commit()
-    conexao.close()
 
 
 def listar_diarios_banco():
@@ -94,8 +93,10 @@ def listar_diarios_banco():
     return diarios
 
 
-def buscar_diario_aberto_motorista_banco(motorista_id):
-    conexao = conectar()
+def buscar_diario_aberto_motorista_banco(motorista_id, *, conexao=None):
+    if conexao is None:
+        with closing(conectar()) as conexao:
+            return buscar_diario_aberto_motorista_banco(motorista_id, conexao=conexao)
     cursor = conexao.cursor()
 
     cursor.execute("""
@@ -108,7 +109,6 @@ def buscar_diario_aberto_motorista_banco(motorista_id):
 
     diario = cursor.fetchone()
 
-    conexao.close()
 
     return diario
 

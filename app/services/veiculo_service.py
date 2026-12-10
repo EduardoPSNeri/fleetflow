@@ -1,3 +1,4 @@
+from app.database.database import transacao
 from app.models.veiculo_model import Veiculo
 from app.repositories.veiculo_repository import (buscar_placa_banco, adicionar_veiculo_banco, 
 buscar_ultimo_numero_frota_banco, atualizar_km_banco, atualizar_status_veiculo_banco, listar_veiculos_banco, )
@@ -74,46 +75,48 @@ def validar_km(km):
 
 def cadastrar_veiculo(placa, marca, modelo, km, combustiveis):
     
-    placa = placa.upper()
+    with transacao() as conexao:
+        placa = placa.upper()
     
-    #1 - Validações dos dados recebidos
-    placa_valida_antiga, mensagem_antiga = validar_placa_antiga(placa)
-    placa_mercosul_valida, mensagem_mercosul = validar_mercosul(placa)
+        #1 - Validações dos dados recebidos
+        placa_valida_antiga, mensagem_antiga = validar_placa_antiga(placa)
+        placa_mercosul_valida, mensagem_mercosul = validar_mercosul(placa)
     
-    if not (placa_valida_antiga or placa_mercosul_valida):
-        return (mensagem_antiga or mensagem_mercosul)
+        if not (placa_valida_antiga or placa_mercosul_valida):
+            return (mensagem_antiga or mensagem_mercosul)
     
-    km_valido, mensagem = validar_km(km)
+        km_valido, mensagem = validar_km(km)
     
-    if not km_valido:
-        return mensagem
-    
-
-    veiculo_existente = buscar_placa_banco(placa)
-
-    if veiculo_existente is not None:
-        return "Veículo já cadastrado"
+        if not km_valido:
+            return mensagem
     
 
-    ultimo_numero_frota = buscar_ultimo_numero_frota_banco()
-    proximo_numero = gerar_numero_frota(ultimo_numero_frota)
+        veiculo_existente = buscar_placa_banco(placa, conexao=conexao)
+
+        if veiculo_existente is not None:
+            return "Veículo já cadastrado"
+    
+
+        ultimo_numero_frota = buscar_ultimo_numero_frota_banco(conexao=conexao)
+        proximo_numero = gerar_numero_frota(ultimo_numero_frota)
 
     
-    novo_veiculo = Veiculo(proximo_numero, placa, marca, modelo, km, combustiveis)
+        novo_veiculo = Veiculo(proximo_numero, placa, marca, modelo, km, combustiveis)
     
-    resultado = adicionar_veiculo_banco(
-        novo_veiculo.numero_frota,
-        novo_veiculo.placa,
-        novo_veiculo.marca,
-        novo_veiculo.modelo,
-        novo_veiculo.km,
-        novo_veiculo.ativo
+        resultado = adicionar_veiculo_banco(
+            novo_veiculo.numero_frota,
+            novo_veiculo.placa,
+            novo_veiculo.marca,
+            novo_veiculo.modelo,
+            novo_veiculo.km,
+            novo_veiculo.ativo,
+            conexao=conexao
     )
         
-    if not resultado:
-        return "Erro de integridade ao cadastrar veículo"
+        if not resultado:
+            return "Erro de integridade ao cadastrar veículo"
     
-    return "Veículo cadastrado com sucesso"
+        return "Veículo cadastrado com sucesso"
 
 
 def inativar_veiculo(placa):
