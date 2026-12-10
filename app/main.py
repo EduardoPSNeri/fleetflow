@@ -50,7 +50,7 @@ def health():
 
 app.include_router(auth.router)
 app.include_router(administracao.router)
-for module in (veiculos, motoristas, abastecimentos, diario_bordo, inspecoes, manutencoes, dashboard, trocas_oleo, inspecoes, custos):
+for module in (veiculos, motoristas, abastecimentos, diario_bordo, inspecoes, manutencoes, dashboard, trocas_oleo, custos):
     app.include_router(module.router, dependencies=[Depends(auth.authorize)])
 
 dist = Path(__file__).resolve().parents[1] / "frontend" / "dist"

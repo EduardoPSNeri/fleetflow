@@ -1,0 +1,71 @@
+name: Pacote Windows
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, 'feature/fleetflow-enterprise']
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-latest
+    env:
+      FLEETFLOW_NO_PAUSE: '1'
+      FLEETFLOW_NO_BROWSER: '1'
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --prefix frontend
+      - run: npm run build --prefix frontend
+      - run: python -m pip download --only-binary=:all: -r requirements.txt -d wheelhouse
+      - run: python -m scripts.package_windows release/FleetFlow-Windows-x64.zip wheelhouse
+      - name: Validar instalação e operação a partir do ZIP
+        shell: pwsh
+        run: |
+          Expand-Archive release/FleetFlow-Windows-x64.zip "Pacote Windows"
+          Push-Location "Pacote Windows"
+          $env:LOCALAPPDATA = Join-Path $env:RUNNER_TEMP "FleetFlow teste"
+          python -m pip install --no-index --find-links wheels -r requirements.txt
+          if ($LASTEXITCODE -ne 0) { throw "Falha ao preparar banco de teste" }
+          python -c "from unittest.mock import patch; from scripts import local; folder=local.configure(); p=patch('builtins.input', return_value='cliente'); q=patch.object(local, 'getpass', return_value='senha-apenas-no-teste'); p.start(); q.start(); local.setup(folder)"
+          if ($LASTEXITCODE -ne 0) { throw "Falha no primeiro cadastro" }
+          cmd /d /c Instalar.bat
+          if ($LASTEXITCODE -ne 0) { throw "Instalação falhou" }
+          $server = Start-Process cmd.exe -ArgumentList '/d /c Iniciar.bat' -PassThru
+          try {
+            $ready = $false
+            foreach ($attempt in 1..30) {
+              try {
+                $health = Invoke-RestMethod http://127.0.0.1:8000/health -TimeoutSec 2
+                $ready = $health.status -eq 'ok' -and -not $health.demo
+                if ($ready) { break }
+              } catch { Start-Sleep -Seconds 1 }
+            }
+            if (-not $ready) { throw "FleetFlow operacional indisponível" }
+            $homePage = Invoke-WebRequest http://127.0.0.1:8000/
+            if ($homePage.Content -notmatch 'FleetFlow') { throw "Interface ausente" }
+            $credentials = @{login='cliente'; senha='senha-apenas-no-teste'} | ConvertTo-Json
+            $login = Invoke-RestMethod http://127.0.0.1:8000/auth/login -Method Post -ContentType 'application/json' -Body $credentials
+            $vehicles = Invoke-RestMethod http://127.0.0.1:8000/veiculos/ -Headers @{Authorization="Bearer $($login.token)"}
+            if ($vehicles.Count -ne 0) { throw "O banco deveria estar vazio" }
+            cmd /d /c Backup.bat
+            if ($LASTEXITCODE -ne 0) { throw "Backup falhou" }
+            if ((Get-ChildItem "$env:LOCALAPPDATA/FleetFlow/backups/*.db").Count -ne 1) { throw "Backup ausente" }
+          } finally {
+            taskkill /PID $server.Id /T /F
+            Pop-Location
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FleetFlow-Windows-x64
+          path: release/FleetFlow-Windows-x64.zip
+          if-no-files-found: error

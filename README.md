@@ -2,6 +2,10 @@
 
 Gestão de frotas em português do Brasil. Esta versão de demonstração reúne veículos, motoristas, diário de bordo, abastecimentos, manutenção, trocas de óleo, documentação, checklists e custos.
 
+## Instalação operacional no Windows
+
+Baixe o pacote do workflow **Pacote Windows** na aba Actions. Extraia o ZIP e abra `Instalar.bat`. Use `Iniciar.bat` para operar e `Backup.bat` para salvar uma cópia do banco. Consulte o [manual Windows](docs/windows.md).
+
 ## Demonstração local
 
 Requisitos: Python 3.12 e Node.js 24. Na raiz do repositório:
