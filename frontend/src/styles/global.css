@@ -1,0 +1,86 @@
+:root {
+  font: 15px/1.5 "Inter", system-ui, sans-serif;
+  color: #172c40;
+  background: #f2f5f8;
+  --surface: #fff;
+  --subtle: #eef3f6;
+  --border: #d7e1e8;
+  --muted: #506374;
+  --accent: #0d776d;
+  --danger: #ac3031;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  color: #eef4fa;
+  background: #101c29;
+  --surface: #172638;
+  --subtle: #203247;
+  --border: #34485c;
+  --muted: #b5c7d8;
+  --accent: #0d776d;
+  --danger: #ffaaaa;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+button, input, select { font: inherit; }
+button, input, select {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: inherit;
+  padding: .55rem .8rem;
+}
+button { cursor: pointer; font-weight: 650; }
+button:hover:not(:disabled) { filter: brightness(.93); }
+button:disabled { opacity: .55; cursor: default; }
+:focus-visible { outline: 3px solid #2da6a1; outline-offset: 3px; }
+.primary { background: var(--accent); color: white; border-color: transparent; }
+.layout { display: flex; min-height: 100vh; }
+aside { flex: 0 0 230px; background: #11263b; color: #e9f2fa; padding: 24px 14px; }
+.brand { display: flex; align-items: center; gap: 10px; font-size: 1.36rem; font-weight: 800; letter-spacing: -.04em; }
+.brand img { width: 42px; height: 42px; }
+aside .brand { margin: 0 8px 32px; }
+nav { display: grid; gap: 5px; }
+.nav-item { display: flex; gap: 12px; text-align: left; border: 0; background: transparent; color: #d7e5f0; }
+.nav-item span { width: 20px; color: #63d1c3; text-align: center; }
+.nav-item[aria-current], .nav-item:hover { background: #24415b; color: white; }
+.workspace { flex: 1; min-width: 0; }
+header, .actions, .pagination { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+header { background: var(--surface); padding: 14px clamp(14px, 3vw, 36px); border-bottom: 1px solid var(--border); }
+.profile { margin-left: auto; color: var(--muted); }
+.demo { color: var(--muted); border: 1px solid var(--border); border-radius: 20px; padding: .2rem .7rem; }
+main { padding: clamp(14px, 3vw, 36px); max-width: 1450px; margin: auto; }
+h1 { margin: 0 0 20px; font-size: clamp(1.65rem, 3vw, 2.4rem); letter-spacing: -.045em; }
+h2 { margin: 0 0 18px; font-size: 1.12rem; letter-spacing: -.025em; }
+.panel { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 20px; min-width: 0; }
+.metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 14px; }
+.metric { display: flex; flex-direction: column; gap: 3px; }
+.metric strong { font-size: clamp(1.25rem, 2.4vw, 2rem); letter-spacing: -.06em; }
+.metric span, small, .message { color: var(--muted); }
+.error { color: var(--danger); }
+.dashboard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 14px; margin-top: 14px; }
+.rank { display: grid; grid-template-columns: 75px minmax(20px, 1fr) auto; gap: 10px; align-items: center; padding: 7px 0; }
+meter { width: 100%; accent-color: var(--accent); }
+.alert-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 10px 0; }
+.table-area { overflow-x: auto; margin-top: 16px; }
+table { border-collapse: collapse; width: 100%; text-align: left; }
+th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+th { background: var(--subtle); white-space: nowrap; }
+.pagination { justify-content: flex-end; margin-top: 14px; }
+.login { display: grid; min-height: 100vh; place-items: center; padding: 20px; }
+.login .panel { width: min(390px, 100%); padding: 28px; }
+.login h1 { margin-top: 20px; }
+form { display: grid; gap: 12px; }
+label { display: grid; gap: 4px; color: var(--muted); }
+dialog { width: min(460px, calc(100vw - 32px)); max-height: 90dvh; color: inherit; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 24px; }
+dialog::backdrop { background: #081928a8; }
+@media (max-width: 720px) {
+  .layout { display: block; }
+  aside { padding: 14px; }
+  aside .brand { margin: 0 0 10px; }
+  nav { grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); }
+  .panel { padding: 14px; }
+}
+.actions + section { margin-top: 20px; }
+.actions label { flex: 1 1 125px; }
+.actions label select { min-width: 0; }
