@@ -2,6 +2,8 @@
 
 ## Em desenvolvimento
 
+- Instalador Windows com servidor em segundo plano e atalhos que abrem o FleetFlow em uma janela de aplicativo.
+
 - Painel executivo com indicadores agregados em uma consulta à API, alertas consistentes e despesas recentes.
 - Históricos filtrados por veículo e motorista e validação de datas e horas operacionais.
 - Cadastro de combustíveis permitidos por veículo, com validação no abastecimento.

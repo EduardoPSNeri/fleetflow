@@ -7,12 +7,12 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def package(destination: Path, wheels: Path):
-    files = [ROOT / name for name in ("Instalar.bat", "Iniciar.bat", "Backup.bat", "requirements.txt")]
+    files = [ROOT / name for name in ("Instalar.bat", "Iniciar.bat", "Backup.bat", "Parar.bat", "requirements.txt")]
     dist = ROOT / "frontend" / "dist"
     if not (dist / "index.html").is_file():
         raise FileNotFoundError("Compile a interface antes de empacotar.")
     files.extend((ROOT / "app").rglob("*.py"))
-    files.extend(ROOT / "scripts" / name for name in ("__init__.py", "local.py", "manage.py"))
+    files.extend(ROOT / "scripts" / name for name in ("__init__.py", "desktop.py", "local.py", "manage.py"))
     files.extend(path for path in dist.rglob("*") if path.is_file())
     dependencies = sorted(wheels.glob("*.whl"))
     if not dependencies:

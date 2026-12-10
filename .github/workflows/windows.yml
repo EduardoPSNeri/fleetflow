@@ -40,30 +40,79 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Falha no primeiro cadastro" }
           python -m venv --without-pip .venv
           if ($LASTEXITCODE -ne 0) { throw "Falha ao simular ambiente sem pip" }
-          cmd /d /c Instalar.bat
-          if ($LASTEXITCODE -ne 0) { throw "Instalação falhou" }
-          $server = Start-Process cmd.exe -ArgumentList '/d /c Iniciar.bat' -PassThru
+          function Get-FleetFlowServer {
+            $token = (Get-Content (Join-Path $env:LOCALAPPDATA 'FleetFlow\desktop.token') -Raw).Trim()
+            Invoke-RestMethod http://127.0.0.1:8000/_fleetflow/desktop -Headers @{Authorization="Bearer $token"} -TimeoutSec 2
+          }
+
+          $shell = New-Object -ComObject WScript.Shell
+          $desktop = Join-Path ($shell.SpecialFolders.Item('Desktop')) 'FleetFlow.lnk'
+          $startMenu = Join-Path ($shell.SpecialFolders.Item('Programs')) 'FleetFlow.lnk'
           try {
-            $ready = $false
-            foreach ($attempt in 1..30) {
-              try {
-                $health = Invoke-RestMethod http://127.0.0.1:8000/health -TimeoutSec 2
-                $ready = $health.status -eq 'ok' -and -not $health.demo
-                if ($ready) { break }
-              } catch { Start-Sleep -Seconds 1 }
-            }
-            if (-not $ready) { throw "FleetFlow operacional indisponível" }
+            cmd /d /c Instalar.bat
+            if ($LASTEXITCODE -ne 0) { throw "Instalação falhou" }
+            $initialServer = Get-FleetFlowServer
+            $health = Invoke-RestMethod http://127.0.0.1:8000/health -TimeoutSec 2
+            if ($health.status -ne 'ok' -or $health.demo) { throw "FleetFlow operacional indisponível" }
             $homePage = Invoke-WebRequest http://127.0.0.1:8000/
             if ($homePage.Content -notmatch 'FleetFlow') { throw "Interface ausente" }
             $credentials = @{login='cliente'; senha='Adm123'} | ConvertTo-Json
             $login = Invoke-RestMethod http://127.0.0.1:8000/auth/login -Method Post -ContentType 'application/json' -Body $credentials
             $vehicles = Invoke-RestMethod http://127.0.0.1:8000/veiculos/ -Headers @{Authorization="Bearer $($login.token)"}
             if ($vehicles.Count -ne 0) { throw "O banco deveria estar vazio" }
+
+            $expectedTarget = Join-Path (Get-Location).Path '.venv\Scripts\pythonw.exe'
+            foreach ($path in @($desktop, $startMenu)) {
+              if (-not (Test-Path -LiteralPath $path)) { throw "Atalho ausente em $path" }
+              $shortcut = $shell.CreateShortcut($path)
+              if ($shortcut.TargetPath -ne $expectedTarget -or
+                  $shortcut.Arguments -ne '-m scripts.desktop open' -or
+                  $shortcut.WorkingDirectory -ne (Get-Location).Path -or
+                  $shortcut.IconLocation -notmatch 'fleetflow\.ico,\s*0$') {
+                throw "Atalho incorreto em $path"
+              }
+            }
+
+            cmd /d /c Iniciar.bat
+            if ($LASTEXITCODE -ne 0 -or (Get-FleetFlowServer).pid -ne $initialServer.pid) {
+              throw "Iniciar.bat deveria reutilizar o servidor iniciado pelo instalador"
+            }
+            cmd /d /c Parar.bat
+            if ($LASTEXITCODE -ne 0 -or (Get-NetTCPConnection -LocalPort 8000 -State Listen -ErrorAction SilentlyContinue)) {
+              throw "O servidor deveria liberar a porta após Parar.bat"
+            }
+
+            $otherService = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 8000)
+            $otherService.Start()
+            try {
+              cmd /d /c Iniciar.bat
+              if ($LASTEXITCODE -ne 1 -or -not (Get-NetTCPConnection -LocalPort 8000 -State Listen -OwningProcess $PID)) {
+                throw "Iniciar.bat deveria respeitar a porta ocupada por outro serviço"
+              }
+            } finally {
+              $otherService.Stop()
+            }
+
+            $launchers = 1..2 | ForEach-Object {
+              Start-Process -FilePath $shortcut.TargetPath -ArgumentList $shortcut.Arguments -WorkingDirectory $shortcut.WorkingDirectory -PassThru
+            }
+            foreach ($launcher in $launchers) {
+              if (-not $launcher.WaitForExit(30000) -or $launcher.ExitCode -ne 0) {
+                throw "A execução concorrente dos atalhos falhou"
+              }
+            }
+            $restartedServer = Get-FleetFlowServer
+            if ($restartedServer.pid -eq $initialServer.pid) { throw "O atalho deveria ter iniciado outro processo" }
+            $listeners = @(Get-NetTCPConnection -LocalPort 8000 -State Listen)
+            if ($listeners.Count -ne 1 -or $listeners[0].OwningProcess -ne $restartedServer.pid) {
+              throw "Deveria existir apenas um servidor FleetFlow ouvindo na porta 8000"
+            }
+
             cmd /d /c Backup.bat
             if ($LASTEXITCODE -ne 0) { throw "Backup falhou" }
             if ((Get-ChildItem "$env:LOCALAPPDATA/FleetFlow/backups/*.db").Count -ne 1) { throw "Backup ausente" }
           } finally {
-            taskkill /PID $server.Id /T /F
+            cmd /d /c Parar.bat
             Pop-Location
           }
       - uses: actions/upload-artifact@v4
