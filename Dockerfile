@@ -13,6 +13,7 @@ RUN pip install --no-cache-dir -r requirements.txt && useradd --system -u 10001 
 COPY app ./app
 COPY scripts ./scripts
 COPY --from=frontend /src/dist ./frontend/dist
+RUN chmod -R a+rX app scripts frontend
 USER fleetflow
 ENV FLEETFLOW_DB=/data/fleetflow.db PYTHONUNBUFFERED=1
 EXPOSE 8000

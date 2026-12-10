@@ -26,3 +26,5 @@ jobs:
       - run: python -m pytest -q
       - run: pip-audit -r requirements.txt
       - run: npm audit --prefix frontend --audit-level=high
+      - run: docker build -t fleetflow-ci .
+      - run: docker run --rm fleetflow-ci python -c "from app.main import app; from app.database.database import inicializar_banco; inicializar_banco(); assert app.title == 'FleetFlow'"
