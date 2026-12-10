@@ -38,6 +38,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Falha ao preparar banco de teste" }
           python -c "from unittest.mock import patch; from scripts import local; folder=local.configure(); p=patch('builtins.input', return_value='cliente'); q=patch.object(local, 'getpass', return_value='senha-apenas-no-teste'); p.start(); q.start(); local.setup(folder)"
           if ($LASTEXITCODE -ne 0) { throw "Falha no primeiro cadastro" }
+          python -m venv --without-pip .venv
+          if ($LASTEXITCODE -ne 0) { throw "Falha ao simular ambiente sem pip" }
           cmd /d /c Instalar.bat
           if ($LASTEXITCODE -ne 0) { throw "Instalação falhou" }
           $server = Start-Process cmd.exe -ArgumentList '/d /c Iniciar.bat' -PassThru

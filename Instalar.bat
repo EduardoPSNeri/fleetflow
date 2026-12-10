@@ -29,6 +29,17 @@ if exist ".venv\Scripts\python.exe" goto :dependencias
 if errorlevel 1 goto :erro
 
 :dependencias
+".venv\Scripts\python.exe" -m pip --version >nul 2>&1
+if not errorlevel 1 goto :instalar_pacotes
+echo Recuperando o pip do ambiente virtual...
+".venv\Scripts\python.exe" -I -m ensurepip --upgrade
+".venv\Scripts\python.exe" -m pip --version >nul 2>&1
+if errorlevel 1 (
+    echo Nao foi possivel recuperar o pip. Repare a instalacao do Python 3.12 com o componente pip.
+    goto :erro
+)
+
+:instalar_pacotes
 echo Instalando dependencias do FleetFlow...
 if exist "wheels\*.whl" (
     ".venv\Scripts\python.exe" -m pip --disable-pip-version-check install --no-index --find-links "wheels" -r "requirements.txt"
