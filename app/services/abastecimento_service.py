@@ -1,3 +1,4 @@
+from app.database.database import transacao
 from app.models.abastecimento_model import validar_combustivel
 from app.repositories.abastecimento_repository import (adicionar_abastecimento_banco, buscar_ultimo_abastecimento_banco,
 atualizar_custo_por_km_banco, abastecimentos_por_veiculo_banco, listar_abastecimentos_banco)
@@ -6,78 +7,83 @@ from app.repositories.veiculo_repository import (buscar_placa_banco, atualizar_k
 
 def validar_valor_litro(valor_litro):
     if valor_litro <= 0:
-        return False, "Valor litro invalido"
+        return False, "Valor do litro inválido"
     return True, "valor do litro válido"
 
 
 def validar_quantidade_litro(quantidade_litro):
     if quantidade_litro <= 0:
-        return False, "Quantidade de Litros invalida"
+        return False, "Quantidade de litros inválida"
     return True, "Quantidade de Litros valida"
 
 
 def cadastrar_abastecimento(placa,data,km,combustivel,valor_litro,quantidade_litro):
 
-    veiculo_encontrado = buscar_placa_banco(placa)
+    with transacao() as conexao:
+        veiculo_encontrado = buscar_placa_banco(placa, conexao=conexao)
 
-    if not veiculo_encontrado:
-        return "Veículo não encontrado"
+        if not veiculo_encontrado:
+            return "Veículo não encontrado"
 
-    veiculo_id = veiculo_encontrado[0]
-    km_atual = veiculo_encontrado[5]
+        veiculo_id = veiculo_encontrado[0]
+        km_atual = veiculo_encontrado[5]
 
-    valor_valido, mensagem = validar_valor_litro(valor_litro)
+        valor_valido, mensagem = validar_valor_litro(valor_litro)
 
-    if not valor_valido:
-        return mensagem
+        if not valor_valido:
+            return mensagem
 
-    quantidade_valida, mensagem = validar_quantidade_litro(quantidade_litro)
+        quantidade_valida, mensagem = validar_quantidade_litro(quantidade_litro)
 
-    if not quantidade_valida:
-        return mensagem
-    combustivel_valido, mensagem = validar_combustivel(combustivel)
+        if not quantidade_valida:
+            return mensagem
+        combustivel_valido, mensagem = validar_combustivel(combustivel)
 
-    if not combustivel_valido:
-        return mensagem
+        if not combustivel_valido:
+            return mensagem
 
-    valor_total = valor_litro * quantidade_litro
+        valor_total = valor_litro * quantidade_litro
 
-    ultimo_abastecimento = buscar_ultimo_abastecimento_banco(veiculo_id)
-
-    media_consumo = None
-
-    if ultimo_abastecimento is not None:
-        ultimo_abastecimento_id = ultimo_abastecimento[0]
-        ultimo_km = ultimo_abastecimento[3]
-        ultimo_valor_total = ultimo_abastecimento[7]
-        
-        if km <= km_atual:
+        ultimo_abastecimento = buscar_ultimo_abastecimento_banco(veiculo_id, conexao=conexao)
+        if km < km_atual:
             return "KM de abastecimento inválido"
-        
-        distancia_percorrida = km - ultimo_km
 
-        media_consumo = distancia_percorrida / quantidade_litro
+
+        media_consumo = None
+
+        if ultimo_abastecimento is not None:
+            ultimo_abastecimento_id = ultimo_abastecimento[0]
+            ultimo_km = ultimo_abastecimento[3]
+            ultimo_valor_total = ultimo_abastecimento[7]
         
-        custo_por_km = ultimo_valor_total / distancia_percorrida
+            if km <= ultimo_km:
+                return "KM de abastecimento inválido"
         
-        atualizar_custo_por_km_banco(ultimo_abastecimento_id,custo_por_km)
+            distancia_percorrida = km - ultimo_km
+
+            media_consumo = distancia_percorrida / quantidade_litro
+        
+            custo_por_km = ultimo_valor_total / distancia_percorrida
+        
+            atualizar_custo_por_km_banco(ultimo_abastecimento_id,custo_por_km, conexao=conexao)
         
 
-    adicionar_abastecimento_banco(
-        veiculo_id,
-        data,
-        km,
-        combustivel,
-        valor_litro,
-        quantidade_litro,
-        valor_total,
-        media_consumo,
-        None
+        adicionar_abastecimento_banco(
+            veiculo_id,
+            data,
+            km,
+            combustivel,
+            valor_litro,
+            quantidade_litro,
+            valor_total,
+            media_consumo,
+            None,
+            conexao=conexao
     )
 
-    atualizar_km_banco(placa, km)
+        atualizar_km_banco(placa, km, conexao=conexao)
 
-    return "Abastecimento cadastrado com sucesso"
+        return "Abastecimento cadastrado com sucesso"
 
 
 def historico_abastecimento_veiculo(placa):

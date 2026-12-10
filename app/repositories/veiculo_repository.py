@@ -1,8 +1,12 @@
-from app.database.database import conectar
+from contextlib import closing
+
+from app.database.database import conectar, transacao
 import sqlite3 
     
-def adicionar_veiculo_banco(numero_frota, placa, marca, modelo, km, ativo):
-    conexao = conectar()
+def adicionar_veiculo_banco(numero_frota, placa, marca, modelo, km, ativo, *, conexao=None):
+    if conexao is None:
+        with transacao() as conexao:
+            return adicionar_veiculo_banco(numero_frota, placa, marca, modelo, km, ativo, conexao=conexao)
     cursor = conexao.cursor()
 
     try:
@@ -25,15 +29,12 @@ def adicionar_veiculo_banco(numero_frota, placa, marca, modelo, km, ativo):
             ativo
         ))
 
-        conexao.commit()
 
         return True
 
     except sqlite3.IntegrityError:
         return False
 
-    finally:
-        conexao.close()   
 
 
 def listar_veiculos_banco():
@@ -51,8 +52,10 @@ def listar_veiculos_banco():
     return veiculos
 
 
-def buscar_ultimo_numero_frota_banco():
-    conexao = conectar()
+def buscar_ultimo_numero_frota_banco(*, conexao=None):
+    if conexao is None:
+        with closing(conectar()) as conexao:
+            return buscar_ultimo_numero_frota_banco(conexao=conexao)
     cursor = conexao.cursor()
 
     cursor.execute("""
@@ -62,13 +65,14 @@ def buscar_ultimo_numero_frota_banco():
 
     resultado = cursor.fetchone()
 
-    conexao.close()
 
     return resultado[0]
 
 
-def buscar_placa_banco(placa):
-    conexao = conectar()
+def buscar_placa_banco(placa, *, conexao=None):
+    if conexao is None:
+        with closing(conectar()) as conexao:
+            return buscar_placa_banco(placa, conexao=conexao)
     cursor = conexao.cursor()
 
     cursor.execute("""
@@ -78,13 +82,14 @@ def buscar_placa_banco(placa):
 
     veiculo = cursor.fetchone()
 
-    conexao.close()
 
     return veiculo
 
 
-def atualizar_km_banco(placa, novo_km):
-    conexao = conectar()
+def atualizar_km_banco(placa, novo_km, *, conexao=None):
+    if conexao is None:
+        with transacao() as conexao:
+            return atualizar_km_banco(placa, novo_km, conexao=conexao)
     cursor = conexao.cursor()
 
     cursor.execute("""
@@ -92,9 +97,6 @@ def atualizar_km_banco(placa, novo_km):
         SET km = ?
         WHERE placa = ?
     """, (novo_km, placa))
-
-    conexao.commit()
-    conexao.close()
 
 
 def atualizar_status_veiculo_banco(placa, ativo):

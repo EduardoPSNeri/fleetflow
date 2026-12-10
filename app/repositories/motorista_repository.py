@@ -1,8 +1,12 @@
-from app.database.database import conectar
+from contextlib import closing
+
+from app.database.database import conectar, transacao
 
 
-def adicionar_motorista_banco(nome, cpf, cnh, categoria_cnh, ativo):
-    conexao = conectar()
+def adicionar_motorista_banco(nome, cpf, cnh, categoria_cnh, ativo, *, conexao=None):
+    if conexao is None:
+        with transacao() as conexao:
+            return adicionar_motorista_banco(nome, cpf, cnh, categoria_cnh, ativo, conexao=conexao)
     cursor = conexao.cursor()
 
     cursor.execute("""
@@ -22,12 +26,11 @@ def adicionar_motorista_banco(nome, cpf, cnh, categoria_cnh, ativo):
         ativo
     ))
 
-    conexao.commit()
-    conexao.close()
 
-
-def buscar_cpf_banco(cpf):
-    conexao = conectar()
+def buscar_cpf_banco(cpf, *, conexao=None):
+    if conexao is None:
+        with closing(conectar()) as conexao:
+            return buscar_cpf_banco(cpf, conexao=conexao)
     cursor = conexao.cursor()
 
     cursor.execute("""
@@ -37,7 +40,6 @@ def buscar_cpf_banco(cpf):
 
     motorista = cursor.fetchone()
 
-    conexao.close()
 
     return motorista
 

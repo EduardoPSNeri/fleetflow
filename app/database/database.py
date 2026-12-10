@@ -1,4 +1,6 @@
 import sqlite3
+import os
+from contextlib import closing, contextmanager
 from pathlib import Path
 
 def inicializar_banco():
@@ -11,7 +13,7 @@ def inicializar_banco():
     
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
-CAMINHO_BANCO = BASE_DIR / "fleetflow.db"
+CAMINHO_BANCO = Path(os.getenv("FLEETFLOW_DB", BASE_DIR / "fleetflow.db"))
 
 
 def conectar():
@@ -162,3 +164,11 @@ def criar_tabela_trocas_oleo():
 
 
 
+
+
+@contextmanager
+def transacao():
+    """Serializa a validação e a escrita de uma operação de negócio."""
+    with closing(conectar()) as conexao, conexao:
+        conexao.execute("BEGIN IMMEDIATE")
+        yield conexao

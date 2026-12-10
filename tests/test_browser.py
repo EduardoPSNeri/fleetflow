@@ -1,0 +1,109 @@
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+from urllib.error import URLError
+from urllib.request import urlopen
+
+from playwright.sync_api import expect, sync_playwright
+
+PASSWORD = "senha-exclusiva-testes"
+
+
+def test_demo_workflow(tmp_path, monkeypatch):
+    from socket import socket
+
+    from app import auth
+    from app.database import database
+    from scripts import manage
+
+    root = Path(__file__).resolve().parents[1]
+    assert (root / "frontend/dist/index.html").exists(), "Execute npm run build --prefix frontend."
+    db = tmp_path / "demo.db"
+    monkeypatch.setattr(manage, "getpass", lambda _: PASSWORD)
+    manage.seed(db)
+    monkeypatch.setattr(database, "CAMINHO_BANCO", db)
+    auth.create_user("leitura", PASSWORD, "visualizador")
+    auth.create_user("admin", PASSWORD, "administrador")
+    with socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+
+    server = subprocess.Popen(
+        [sys.executable, "-m", "uvicorn", "app.main:app", "--port", str(port)],
+        cwd=root, env={**os.environ, "FLEETFLOW_DB": str(db), "FLEETFLOW_DEMO": "1"},
+    )
+    base = f"http://127.0.0.1:{port}"
+    try:
+        for _ in range(50):
+            try:
+                with urlopen(base + "/health", timeout=0.5):
+                    break
+            except URLError:
+                if server.poll() is not None:
+                    raise
+                time.sleep(0.1)
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH") or None)
+            page = browser.new_page(viewport={"width": 1440, "height": 920}, accept_downloads=True)
+            errors = []
+            page.on("pageerror", lambda error: errors.append(str(error)))
+            page.goto(base)
+            page.get_by_label("Usuário").fill("demo")
+            page.get_by_label("Senha").fill(PASSWORD)
+            page.get_by_role("button", name="Entrar").click()
+            expect(page.get_by_text("Central de alertas")).to_be_visible()
+            expect(page.get_by_text("Veículos cadastrados")).to_be_visible()
+            expect(page.get_by_text("Ambiente demonstrativo", exact=True)).to_be_visible()
+            screenshot = os.getenv("FLEETFLOW_SCREENSHOT")
+            if screenshot:
+                page.screenshot(path=screenshot, full_page=True)
+
+            page.get_by_role("button", name="Veículos", exact=True).click()
+            page.get_by_role("button", name="Cadastrar veículo").click()
+            page.get_by_label("Placa").fill("TST1A23")
+            page.get_by_label("Marca").fill("Fiat")
+            page.get_by_label("Modelo").fill("Toro")
+            page.get_by_label("Quilometragem").fill("1000")
+            page.get_by_label("Combustível").select_option("Gasolina")
+            page.get_by_role("button", name="Salvar").click()
+            expect(page.get_by_text("Registro salvo com sucesso.")).to_be_visible()
+            page.get_by_role("searchbox").fill("TST1A23")
+            expect(page.get_by_role("cell", name="TST1A23")).to_be_visible()
+
+            page.get_by_role("button", name="Custos e relatórios").click()
+            expect(page.get_by_text("Total no período", exact=False)).to_be_visible()
+            with page.expect_download() as download:
+                page.get_by_role("button", name="Exportar CSV").click()
+            assert download.value.suggested_filename == "fleetflow-custos.csv"
+            assert "Combustível" in Path(download.value.path()).read_text(encoding="utf-8-sig")
+
+            page.get_by_role("button", name="Sair").click()
+            expect(page.get_by_role("button", name="Entrar")).to_be_visible()
+            page.set_viewport_size({"width": 390, "height": 844})
+            page.get_by_label("Usuário").fill("leitura")
+            page.get_by_label("Senha").fill(PASSWORD)
+            page.get_by_role("button", name="Entrar").click()
+            expect(page.get_by_text("Central de alertas")).to_be_visible()
+            expect(page.get_by_role("button", name="Motoristas", exact=True)).to_have_count(0)
+            page.get_by_role("button", name="Menu").click()
+            expect(page.get_by_role("navigation")).to_be_hidden()
+            page.get_by_role("button", name="Sair").click()
+            page.set_viewport_size({"width": 1440, "height": 920})
+            page.get_by_label("Usuário").fill("admin")
+            page.get_by_label("Senha").fill(PASSWORD)
+            page.get_by_role("button", name="Entrar").click()
+            page.get_by_role("button", name="Administração").click()
+            page.get_by_label("Usuário").fill("novo")
+            page.get_by_label("Senha inicial").fill(PASSWORD)
+            page.get_by_label("Perfil").select_option("operador")
+            page.get_by_role("button", name="Criar conta").click()
+            expect(page.get_by_role("cell", name="novo")).to_be_visible()
+            page.get_by_role("button", name="Auditoria").click()
+            expect(page.get_by_role("cell", name="/administracao/usuarios")).to_be_visible()
+            assert errors == []
+            browser.close()
+    finally:
+        server.terminate()
+        server.wait(timeout=10)

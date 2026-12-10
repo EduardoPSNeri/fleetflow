@@ -1,4 +1,5 @@
-from fastapi import APIRouter , HTTPException
+from fastapi import APIRouter, HTTPException
+from pydantic import FiniteFloat
 
 
 from app.services.veiculo_service import (
@@ -106,7 +107,7 @@ def ativar(placa: str):
 
 
 @router.patch("/{placa}/km/{novo_km}")
-def atualizar_km(placa: str, novo_km: float):
+def atualizar_km(placa: str, novo_km: FiniteFloat):
     resultado = atualizar_km_veiculo(
         placa.upper(),
         novo_km

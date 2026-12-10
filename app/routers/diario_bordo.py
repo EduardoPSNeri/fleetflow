@@ -43,7 +43,8 @@ def saida(dados: SaidaCreate):
     if resultado in [
         "Veículo já possui uma saída em aberto",
         "Motorista já possui uma saída em aberto",
-        "KM de saída inválido"
+        "KM de saída inválido",
+        "Veículo e motorista devem estar ativos"
     ]:
         raise HTTPException(
             status_code=400,

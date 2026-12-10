@@ -1,3 +1,4 @@
+from app.database.database import transacao
 from app.models.motorista_model import Motorista
 from app.repositories.motorista_repository import (
     adicionar_motorista_banco, buscar_cpf_banco, atualizar_status_motorista_banco, listar_motoristas_banco
@@ -6,27 +7,29 @@ from app.repositories.motorista_repository import (
 
 def cadastro_motorista(nome, cpf, cnh, categoria_cnh):
 
-    motorista_existente = buscar_cpf_banco(cpf)
+    with transacao() as conexao:
+        motorista_existente = buscar_cpf_banco(cpf, conexao=conexao)
 
-    if motorista_existente is not None:
-        return "CPF já cadastrado"
+        if motorista_existente is not None:
+            return "CPF já cadastrado"
 
-    novo_motorista = Motorista(
-        nome,
-        cpf,
-        cnh,
-        categoria_cnh
+        novo_motorista = Motorista(
+            nome,
+            cpf,
+            cnh,
+            categoria_cnh
+        )
+
+        adicionar_motorista_banco(
+            novo_motorista.nome,
+            novo_motorista.cpf,
+            novo_motorista.cnh,
+            novo_motorista.categoria_cnh,
+            novo_motorista.ativo,
+            conexao=conexao
     )
 
-    adicionar_motorista_banco(
-        novo_motorista.nome,
-        novo_motorista.cpf,
-        novo_motorista.cnh,
-        novo_motorista.categoria_cnh,
-        novo_motorista.ativo
-    )
-
-    return "Motorista cadastrado com sucesso"
+        return "Motorista cadastrado com sucesso"
 
 
 def inativar_motorista(cpf):

@@ -1,5 +1,5 @@
 from typing import Optional
-from pydantic import BaseModel
+from pydantic import BaseModel, FiniteFloat
 
 
 class ManutencaoCreate(BaseModel):
@@ -7,9 +7,9 @@ class ManutencaoCreate(BaseModel):
     tipo: str
     descricao: str
     data: str
-    km: float
-    valor: float
-    proximo_km: Optional[float] = None
+    km: FiniteFloat
+    valor: FiniteFloat
+    proximo_km: Optional[FiniteFloat] = None
 
 
 class ManutencaoResponse(BaseModel):
@@ -18,9 +18,9 @@ class ManutencaoResponse(BaseModel):
     tipo: str
     descricao: str
     data: str
-    km: float
-    valor: float
-    proximo_km: Optional[float] = None
+    km: FiniteFloat
+    valor: FiniteFloat
+    proximo_km: Optional[FiniteFloat] = None
     
     
     
